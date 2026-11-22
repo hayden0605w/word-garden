@@ -56,3 +56,17 @@ assert.equal(gardenPlantProgress(330).goal,120);
 assert.equal(gardenPlantProgress(780).index,2);
 assert.equal(mergeFlowerbeds({choices:{0:{at:200,value:11}}}).choices[0].value,11);
 console.log('PASS: rare plant thresholds, retroactive water and flowerbed slots');
+
+let increasedCapGarden = null;
+for (let index = 0; index < 35; index++) {
+  increasedCapGarden = gardenPractice(increasedCapGarden, 'new' + alpha(index), '2026-11-22', 2);
+  assert.equal(gardenProgress(increasedCapGarden, '2026-11-22').todayWater, Math.min(index + 1, 30));
+}
+increasedCapGarden = gardenPractice(increasedCapGarden, 'newaa', '2026-11-22', 2);
+assert.equal(gardenProgress(increasedCapGarden, '2026-11-22').water, 30);
+for (let index = 0; index < 25; index++) {
+  increasedCapGarden = gardenPractice(increasedCapGarden, 'old' + alpha(index), '2026-11-21', 2);
+}
+assert.equal(gardenProgress(increasedCapGarden, '2026-11-22').water, 50);
+assert.equal(gardenProgress(increasedCapGarden, '2026-11-23').todayWater, 0);
+console.log('PASS: daily cap raised to 30, duplicate prevention and historical water preservation');
