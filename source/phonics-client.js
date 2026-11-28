@@ -1,6 +1,37 @@
 const PHONICS_BUNDLE=/* PHONICS_DATA */;
+const PHONICS_EXPANSION=/* PHONICS_EXPANSION */;
 const PHONICS_DATA=Object.fromEntries(Object.entries(PHONICS_BUNDLE.entries).map(([word,entry])=>{const segments=entry[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:PHONICS_BUNDLE.texts[cue],phones:phones?phones.split(' '):[]}));return [word,{segments,parts:segments.map(s=>s.letters),focus:[],phonemes:segments.flatMap(s=>s.phones),note:PHONICS_BUNDLE.texts[entry[1]],kind:entry[2]}]}));
-function spellingAid(word){const key=String(word||'').trim().toLowerCase();if(Object.hasOwn(PHONICS_DATA,key))return PHONICS_DATA[key];return {parts:Array.from(String(word)),focus:[],kind:'spelling',note:'這個字目前提供拼寫順序。先看清楚字母，再跟著整字發音練習。'}}
+
+const weakPhonicVowels = new Set(['AH0', 'ER0', 'IY0', 'UW0']);
+
+function expandedSpellingAid([pronunciation, groups, hasVariants]) {
+  const phonemes = pronunciation.split(' ');
+  let offset = 0;
+  const segments = groups.map(([letters, length]) => {
+    const phones = phonemes.slice(offset, offset + length);
+    offset += length;
+    const sounds = phones.map(phone =>
+      PHONICS_EXPANSION.sounds[weakPhonicVowels.has(phone) ? phone : phone.replace(/[012]$/, '')]
+    );
+    const ipa = sounds.map(([symbol]) => symbol).join('');
+    const cue = sounds.length === 1 ? PHONICS_BUNDLE.texts[sounds[0][1]] :
+      sounds.length ? `把 ${sounds.map(([symbol]) => `/${symbol}/`).join('、')} 接起來唸。` :
+        (/[a-z]/i.test(letters) ? '這裡不發音，拼寫時要記得寫。' : '這是拼寫符號，不另外發音。');
+    return {letters, ipa, cue, phones};
+  });
+  let note = '先聽整字，再依順序把每段聲音接起來。';
+  const silent = segments.filter(segment => !segment.ipa && /[a-z]/i.test(segment.letters));
+  if (silent.length) note += `不發音的 ${silent.map(segment => segment.letters).join('、')} 也要寫出來。`;
+  if (hasVariants) note += '這裡示範其中一種美式讀音。';
+  return {segments, parts:segments.map(segment => segment.letters), focus:[], phonemes, note, kind:'phonics'};
+}
+
+function spellingAid(word) {
+  const key = String(word || '').trim().toLowerCase();
+  if (Object.hasOwn(PHONICS_DATA, key)) return PHONICS_DATA[key];
+  if (Object.hasOwn(PHONICS_EXPANSION.entries, key)) return expandedSpellingAid(PHONICS_EXPANSION.entries[key]);
+  return {parts:Array.from(String(word)), focus:[], kind:'spelling', note:'這個字目前提供拼寫順序。先看清楚字母，再跟著整字發音練習。'};
+}
 function highlightSpelling(part,focus){const tokens=focus.filter(Boolean).slice().sort((a,b)=>b.length-a.length);let html='',i=0;while(i<part.length){const token=tokens.find(t=>part.slice(i,i+t.length).toLowerCase()===t.toLowerCase());if(token){html+='<mark>'+esc(part.slice(i,i+token.length))+'</mark>';i+=token.length}else{html+=esc(part[i]===' '?'␣':part[i]);i++}}return html}
 function phonicsHtml(word, forStudy=false){
   const aid=spellingAid(word), studyId=forStudy?' id="phonics-help"':'';

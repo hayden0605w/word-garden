@@ -25,14 +25,45 @@ assert.deepEqual(data.nine.segments.map(part => part.ipa), ['n','aɪ','n','']);
 
 assert.equal(data['a.m.'].kind,'abbreviation');assert.equal(data['mr.'].segments.length,1);assert.equal(data['t-shirt'].segments[0].cue,'這裡唸字母名稱。');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8').replace('/* PHONICS_DATA */',JSON.stringify(bundle)),ctx);
+const expansion = JSON.parse(fs.readFileSync('source/phonics-expansion.json', 'utf8'));
+const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8')
+  .replace('/* PHONICS_DATA */',JSON.stringify(bundle))
+  .replace('/* PHONICS_EXPANSION */',JSON.stringify(expansion)),ctx);
+for (const card of catalog.words.filter(card => card.expanded)) {
+  const word = card.word.toLowerCase();
+  const aid = ctx.spellingAid(word);
+  assert(aid.segments?.length, `${word} is missing phonics`);
+  assert.equal(aid.parts.join('').toLowerCase(), word);
+  assert(aid.note.trim(), word);
+  assert.equal(aid.segments.flatMap(segment => segment.phones).join(' '), aid.phonemes.join(' '), word);
+  for (const segment of aid.segments) {
+    assert(segment.cue.trim(), word);
+    assert.equal(Boolean(segment.ipa), segment.phones.length > 0, word);
+    for (const phone of segment.phones) {
+      const code = (phone === 'AH0' ? 'ax' : phone.replace(/[012]$/, '')).toLowerCase();
+      assert(fs.existsSync('_site/assets/phonemes/' + code + '.mp3'), `${word}: missing ${code} audio`);
+    }
+  }
+}
+for (const [word, expected] of [
+  ['abandon', 'a:ə b:b a:æ n:n d:d o:ə n:n'],
+  ['sustainable', 's:s u:ə s:s t:t ai:eɪ n:n a:ə b:b le:əl'],
+  ['debt', 'd:d e:e b: t:t'],
+  ['iron', 'i:aɪ ro:ɚ n:n'],
+  ['bass', 'b:b a:eɪ ss:s'],
+  ['record', 'r:r e:e c:k or:ɚ d:d'],
+]) {
+  assert.equal(ctx.spellingAid(word).segments.map(({letters, ipa}) => `${letters}:${ipa}`).join(' '), expected, word);
+}
 const html=vm.runInContext('phonicsHtml("river")',ctx);assert.equal((html.match(/data-part=/g)||[]).length,4);assert(html.includes('/ɪ/'));assert(html.includes('/ɚ/'));assert(html.includes('showPhonicPart(this)'));assert(!vm.runInContext('phonicsHtml("<script>")',ctx).includes('<script>'));
 const buttons=[0,1,2,3].map(i=>({dataset:{word:'river',part:String(i)},setAttribute(k,v){this[k]=v;}}));let cue={innerHTML:''};const box={querySelectorAll:()=>buttons,querySelector:()=>cue};for(const b of buttons)b.closest=()=>box;const realPhonicPlayer=ctx.playPhonicSegment;let selectedSound=null;ctx.playPhonicSegment=segment=>{selectedSound=segment};ctx.testButton=buttons[3];vm.runInContext('showPhonicPart(testButton)',ctx);assert(cue.innerHTML.includes('/ɚ/'));assert(cue.innerHTML.includes('捲舌'));assert.equal(buttons[3]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');assert.equal(selectedSound.ipa,'ɚ');
 assert(vm.runInContext('phonicsHtml("constructor")',ctx).includes('拼寫小提示'));
-assert(vm.runInContext('phonicsHtml("sustainable")',ctx).includes('拼寫小提示'));
+assert(ctx.phonicsHtml('sustainable').includes('拆開拼讀'));
 const template = fs.readFileSync('source/index.template.html', 'utf8');
 assert(template.includes('ontoggle="expandCatalogPhonics(this)"><summary>拼讀提示</summary>'));
-for (const [word, target] of [['mountain','/ən/'],['nine','/n/']]) {
+for (const [word, target] of [['mountain','/ən/'],['nine','/n/'],['sustainable','/eɪ/']]) {
   const card = {
     open:false, dataset:{word}, body:'',
     querySelector() {return this.body || null;},
@@ -181,6 +212,10 @@ for (const [part, file] of [[data.mountain.segments.at(-1),'schwa-n'],[data.nine
   example.onended();
   assert.equal(example.played.length, 1);
 }
+ctx.playPhonicSegment(ctx.spellingAid('sustainable').segments.find(part => part.letters === 'ai'));
+const expansionAudio = audioInstances.at(-1);
+assert.equal(new URL(expansionAudio.src).pathname, '/word-garden/assets/phonemes/ey.mp3');
+expansionAudio.onended();
 
 const beforeSilent = audioInstances.length;
 ctx.playPhonicSegment({phones:[]});

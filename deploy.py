@@ -112,10 +112,13 @@ if review_path.exists():
     catalog['expandedCount'] = len(catalog['words']) - catalog['reviewedCount']
     catalog['readyCount'] = sum(card['audioReady'] for card in catalog['words'])
     shutil.copy2(root/'source/catalog-expansion-LICENSE.txt', out/'assets/catalog-expansion-LICENSE.txt')
+    shutil.copy2(root/'source/cmudict-LICENSE.txt', out/'assets/cmudict-LICENSE.txt')
     sources = out/'sources.html'
     page = sources.read_text(encoding='utf-8')
     sources.write_text(page.replace('</body>', '<section><h2>擴充常用字庫</h2>'
         '<p><a href="assets/catalog-expansion-LICENSE.txt">詞彙與中文釋義的來源及授權</a></p>'
+        '<p>拼讀提示參考 <a href="https://github.com/cmusphinx/cmudict">CMUdict 美式讀音詞典</a>。'
+        '<a href="assets/cmudict-LICENSE.txt">CMUdict 授權</a></p>'
         '</section></body>', 1), encoding='utf-8')
     catalog_path.write_text(json.dumps(catalog,ensure_ascii=False,separators=(',',':')))
 shutil.copytree(root/'vendor',out/'vendor',dirs_exist_ok=True)
