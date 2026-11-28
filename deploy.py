@@ -1,5 +1,4 @@
 from pathlib import Path
-from urllib.parse import urlsplit
 import hashlib,io,json,zipfile,shutil
 root=Path(__file__).parent
 out=root/'_site'
@@ -58,12 +57,8 @@ if overrides.exists():
     for word,entry in json.loads(overrides.read_text()).items():
         entry=dict(entry)
         filename=entry.pop('file')
-        if entry.pop('external', False):
-            remote=urlsplit(entry['url'])
-            if remote.scheme!='https' or remote.netloc!='media.merriam-webster.com' or not remote.path.startswith('/audio/prons/en/us/mp3/'):
-                raise ValueError('Unapproved official audio URL: '+word)
-            pronunciations[word]=entry
-            continue
+        if entry.pop('bundledFile', False):
+            shutil.copy2(root/'audio-overrides'/filename, out/entry['url'])
         if entry.get('sha256'):
             target=out/entry['url']
             if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest()!=entry['sha256']:

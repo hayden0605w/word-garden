@@ -1324,17 +1324,18 @@
     "sha256": "1d6dba97eeb65c99c63b2a56d3751c0241446b051f7257430611eac552eb03cf"
   },
   "mountain": {
-    "file": "mountain-official-remote.mp3",
-    "url": "https://media.merriam-webster.com/audio/prons/en/us/mp3/m/mounta01.mp3",
-    "external": true,
+    "file": "mountain-mw-387613399dc5.mp3",
+    "url": "assets/audio/mountain-mw-387613399dc5.mp3",
     "source": "https://www.merriam-webster.com/dictionary/mountain",
     "license": {
-      "name": "Merriam-Webster official audio (online reference)",
+      "name": "Merriam-Webster pronunciation audio",
       "url": "https://www.merriam-webster.com/terms-of-use"
     },
     "author": "Merriam-Webster",
-    "note": "官方美式字典發音；重音在第一音節；線上播放",
-    "composite": false
+    "note": "Merriam-Webster 官方美式字典原始音檔；重音在第一音節；已內建本地播放",
+    "composite": false,
+    "bundledFile": true,
+    "sha256": "387613399dc523813d2402e65478c81da67fae589a69fabf5623d55c5e4ef04b"
   },
   "eraser": {
     "file": "eraser-afdd6c826789.mp3",
