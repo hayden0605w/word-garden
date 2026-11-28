@@ -39,10 +39,32 @@ export function gardenProgress(input,today){const events=cleanGardenEvents(input
 export function gardenPractice(garden,word,today,grade){const events=mergeGardenEvents(garden?.events),key=`p:${today}:${word.toLowerCase()}`,old=events[key],pendingHelp=Object.values(events).some(e=>e.type==='practice'&&e.word===word.toLowerCase()&&e.needsHelp&&!e.corrected);events[key]={type:'practice',day:today,word:word.toLowerCase(),correct:grade>0||old?.correct===true,needsHelp:grade===0||old?.needsHelp===true,corrected:old?.corrected===true||grade>0&&(old?.needsHelp===true||pendingHelp)};return {...garden,events:cleanGardenEvents(events)}}
 
 export const FLOWERBED_VISITORS = [
-  {name:'蝴蝶', icon:'🦋', words:5, days:3, corrected:true},
-  {name:'小鳥', icon:'🐦', words:20, days:4, corrected:false},
-  {name:'兔子', icon:'🐇', words:10, days:5, corrected:true}
+  {id:'butterfly', name:'蝴蝶', icon:'🦋', words:5, days:3, corrected:true},
+  {id:'bird', name:'小鳥', icon:'🐦', words:20, days:4, corrected:false},
+  {id:'rabbit', name:'兔子', icon:'🐇', words:10, days:5, corrected:true}
 ];
+
+export const FLOWERBED_PLANT_LIMIT = 12;
+export const FLOWERBED_GROUND = {left:8,right:92,top:47,bottom:82};
+const oldFlowerbedSpots = [
+  {x:19,y:67},
+  {x:51,y:76},
+  {x:81,y:67}
+];
+
+export function flowerbedPlants(bed) {
+  const plantings = {...bed?.plantings};
+  for (const [slot,point] of oldFlowerbedSpots.entries()) {
+    const legacy = bed?.choices?.[slot];
+    const id = 'plot-'+slot;
+    if (legacy && !(id in plantings)) plantings[id] = {plant:legacy.value,at:legacy.at,...point};
+  }
+  return Object.entries(plantings)
+    .filter(([,planting]) => planting.plant>=0)
+    .map(([id,planting]) => ({id,...planting}));
+}
+
+const flowerbedVisitorIds = FLOWERBED_VISITORS.map(visitor => visitor.id);
 
 export function mergeFlowerbeds(...beds) {
   const result = {started:'', choices:{}};
@@ -51,15 +73,32 @@ export function mergeFlowerbeds(...beds) {
     if (typeof bed.started === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bed.started)) {
       if (!result.started || bed.started < result.started) result.started = bed.started;
     }
-    for (const key of ['0','1','2','visitor']) {
+    for (const key of ['0','1','2','visitor',...flowerbedVisitorIds]) {
       const choice = bed.choices?.[key];
+      if (!choice || !Number.isSafeInteger(choice.at) || choice.at < 1 || !Number.isInteger(choice.value)) continue;
       const max = key === 'visitor' ? FLOWERBED_VISITORS.length : GARDEN_PLANTS.length;
-      if (!choice || !Number.isSafeInteger(choice.at) || choice.at < 1 ||
-          !Number.isInteger(choice.value) || choice.value < -1 || choice.value >= max) continue;
+      const validValue = flowerbedVisitorIds.includes(key)
+        ? choice.value === 1 || choice.value === -1
+        : choice.value >= -1 && choice.value < max;
+      if (!validValue) continue;
       const previous = result.choices[key];
       if (!previous || choice.at > previous.at ||
           (choice.at === previous.at && choice.value > previous.value)) {
         result.choices[key] = {at:choice.at, value:choice.value};
+      }
+    }
+
+    for (const [id,placement] of Object.entries(bed.plantings || {})) {
+      if (!/^(?:plot-[0-2]|flower-[a-f0-9]{32})$/.test(id) || !placement) continue;
+      const {at,plant,x,y} = placement;
+      if (!Number.isSafeInteger(at) || at<1 || !Number.isInteger(plant) || plant< -1 || plant>=GARDEN_PLANTS.length ||
+          !Number.isInteger(x) || x<FLOWERBED_GROUND.left || x>FLOWERBED_GROUND.right ||
+          !Number.isInteger(y) || y<FLOWERBED_GROUND.top || y>FLOWERBED_GROUND.bottom) continue;
+      result.plantings ||= {};
+      const previous = result.plantings[id];
+      if (!previous || at>previous.at ||
+          at===previous.at && (plant>previous.plant || plant===previous.plant && (x>previous.x || x===previous.x && y>previous.y))) {
+        result.plantings[id] = {at,plant,x,y};
       }
     }
   }
@@ -67,11 +106,11 @@ export function mergeFlowerbeds(...beds) {
 }
 
 export function flowerbedChallenges(garden, today) {
-  const {started} = mergeFlowerbeds(garden?.flowerbed);
+  const {started,choices} = mergeFlowerbeds(garden?.flowerbed);
   const events = Object.values(garden?.events || {}).filter(event =>
     event.type === 'practice' && started && event.day > started && event.day <= today
   );
-  return FLOWERBED_VISITORS.map(visitor => {
+  return FLOWERBED_VISITORS.map((visitor,index) => {
     const firstDayByWord = new Map();
     for (const event of events) {
       if (!(visitor.corrected ? event.corrected : event.correct)) continue;
@@ -80,6 +119,8 @@ export function flowerbedChallenges(garden, today) {
     }
     const words = firstDayByWord.size;
     const days = new Set(firstDayByWord.values()).size;
-    return {...visitor, wordCount:words, dayCount:days, unlocked:words >= visitor.words && days >= visitor.days};
+    const unlocked = words >= visitor.words && days >= visitor.days;
+    const invited = choices[visitor.id]?.value ?? (choices.visitor?.value === index ? 1 : -1);
+    return {...visitor, wordCount:words, dayCount:days, unlocked, visiting:unlocked && invited === 1};
   });
 }

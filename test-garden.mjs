@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges} from './source/garden-core.mjs';
+import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants} from './source/garden-core.mjs';
 import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
 const date='2026-11-01';const base={cards:[{id:'card1',word:'river',zh:'河流',reps:0,due:0,interval:0}],history:{}};
 assert.deepEqual(cleanLearning(base).garden,{events:{}});let g=gardenPractice(null,'river',date,0);assert.equal(gardenProgress(g,date).water,1);assert(!gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
@@ -47,6 +47,65 @@ assert.equal(flowerbedState.garden.flowerbed.choices[1].value,2);
 assert.equal(mergeFlowerbeds(bed,{choices:{0:{at:101,value:-1}}}).choices[0].value,-1);
 assert.equal(mergeOwnDevice(plotA,{...plotA,flowerbed:undefined}).flowerbed.started,date);
 console.log('PASS: challenge start and distinct days, placement and removal, cross-device merge');
+
+const visitDays = ['2026-11-02','2026-11-03','2026-11-04','2026-11-05','2026-11-06'];
+const visitDate = visitDays.at(-1);
+let visitGarden = {events:{},flowerbed:{started:date,choices:{visitor:{at:200,value:1}}}};
+for (const [index,day] of visitDays.entries()) {
+  for (let n=0;n<4;n++) {
+    const word = 'visit'+alpha(index*4+n);
+    visitGarden = gardenPractice(gardenPractice(visitGarden,word,day,0),word,day,2);
+  }
+}
+const visitingIds = garden => flowerbedChallenges(garden,visitDate)
+  .filter(visitor => visitor.visiting).map(visitor => visitor.id);
+assert.deepEqual(visitingIds(visitGarden),['bird']);
+const visitBase = {...base,garden:visitGarden};
+const visitRecord = (device,id,value,at) => {
+  const flowerbed = mergeFlowerbeds(visitGarden.flowerbed,{choices:{[id]:{at,value}}});
+  return recordChanges(emptyDevice(device),visitBase,{...visitBase,garden:{...visitGarden,flowerbed}},at);
+};
+const butterflyInvite = visitRecord('butterfly-device','butterfly',1,201);
+const rabbitInvite = visitRecord('rabbit-device','rabbit',1,202);
+const birdDismissal = visitRecord('bird-device','bird',-1,203);
+assert.deepEqual(visitingIds(materialize(visitBase,[butterflyInvite,rabbitInvite]).garden),['butterfly','bird','rabbit']);
+assert.deepEqual(visitingIds(materialize(visitBase,[birdDismissal,rabbitInvite,butterflyInvite]).garden),['butterfly','rabbit']);
+const rabbitDismissal = visitRecord('rabbit-device','rabbit',-1,204);
+const mergedVisits = mergeOwnDevice(rabbitInvite,rabbitDismissal);
+assert.equal(mergedVisits.flowerbed.choices.rabbit.value,-1);
+assert.deepEqual(visitingIds(materialize(visitBase,[butterflyInvite,mergedVisits]).garden),['butterfly','bird']);
+assert.deepEqual(mergeFlowerbeds({choices:{rabbit:{at:400,value:2}}}).choices,{});
+console.log('PASS: legacy visitor carries over, separate invitations sync together, and dismissals persist');
+
+const plantedGarden = {...visitGarden, flowerbed:{
+  started:date, choices:{0:{at:100,value:6},1:{at:100,value:3},2:{at:100,value:-1}}
+}};
+const plantingBase = {...base,garden:plantedGarden};
+const branchPlanting = (device,id,planting) => {
+  const flowerbed = mergeFlowerbeds(plantedGarden.flowerbed,{plantings:{[id]:planting}});
+  return recordChanges(emptyDevice(device),plantingBase,{...plantingBase,garden:{...plantedGarden,flowerbed}},planting.at);
+};
+const plantedIds = flowerbed => Object.fromEntries(flowerbedPlants(flowerbed).map(({id,...plant}) => [id,plant]));
+assert.deepEqual(plantedIds(plantedGarden.flowerbed),{
+  'plot-0':{at:100,plant:6,x:19,y:67},
+  'plot-1':{at:100,plant:3,x:51,y:76}
+});
+const additionalA = 'flower-'+'a'.repeat(32);
+const additionalB = 'flower-'+'b'.repeat(32);
+const branchA = branchPlanting('plant-device-a',additionalA,{at:300,plant:1,x:22,y:71});
+const branchB = branchPlanting('plant-device-b',additionalB,{at:301,plant:2,x:68,y:77});
+const moveLegacy = branchPlanting('plant-device-c','plot-0',{at:301,plant:6,x:54,y:61});
+const removeLegacy = branchPlanting('plant-device-d','plot-1',{at:302,plant:-1,x:51,y:76});
+const mergedPlants = plantedIds(materialize(plantingBase,[branchA,branchB,moveLegacy,removeLegacy]).garden.flowerbed);
+assert.deepEqual(mergedPlants, {
+  [additionalA]:{at:300,plant:1,x:22,y:71},
+  [additionalB]:{at:301,plant:2,x:68,y:77},
+  'plot-0':{at:301,plant:6,x:54,y:61}
+});
+assert.deepEqual(plantedIds(materialize(plantingBase,[removeLegacy,moveLegacy,branchB,branchA]).garden.flowerbed),mergedPlants);
+const invalidSpot = mergeFlowerbeds({plantings:{'plot-0':{at:400,plant:1,x:24,y:96}}});
+assert.equal(invalidSpot.plantings,undefined);
+console.log('PASS: free plant positions merge, old plots migrate, and moved or removed plants persist');
 
 for (const [water,count] of [[239,7],[240,8],[329,8],[330,9],[449,9],[450,10],[599,10],[600,11],[779,11],[780,12]]) {
   assert.equal(gardenPlantProgress(water).available,count);
