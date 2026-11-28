@@ -33,6 +33,22 @@ if dictionary_parts.exists():
             if not target.is_relative_to((out/'assets/audio').resolve()):raise ValueError('Unsafe audio archive path')
         z.extractall(out)
 
+# Package the short IPA reference recordings for local playback.
+phoneme_manifest = root / 'audio-phonemes/manifest.json'
+if phoneme_manifest.exists():
+    chunks = []
+    for entry in json.loads(phoneme_manifest.read_text()):
+        part = (root / entry['path']).read_bytes()
+        if len(part) != entry['size'] or hashlib.sha256(part).hexdigest() != entry['sha256']:
+            raise ValueError('Phoneme audio checksum failed: ' + entry['path'])
+        chunks.append(part)
+    with zipfile.ZipFile(io.BytesIO(b''.join(chunks))) as archive:
+        for entry in archive.infolist():
+            target = (out / entry.filename).resolve()
+            if not target.is_relative_to((out / 'assets/phonemes').resolve()):
+                raise ValueError('Unsafe phoneme archive path')
+        archive.extractall(out)
+
 # Small reviewed pronunciation replacements overlay the original bundled archive.
 overrides=root/'audio-overrides/manifest.json'
 if overrides.exists():

@@ -17,7 +17,71 @@ assert.equal(data['a.m.'].kind,'abbreviation');assert.equal(data['mr.'].segments
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8').replace('/* PHONICS_DATA */',JSON.stringify(bundle)),ctx);
 const html=vm.runInContext('phonicsHtml("river")',ctx);assert.equal((html.match(/data-part=/g)||[]).length,4);assert(html.includes('/ɪ/'));assert(html.includes('/ɚ/'));assert(html.includes('showPhonicPart(this)'));assert(!vm.runInContext('phonicsHtml("<script>")',ctx).includes('<script>'));
-const buttons=[0,1,2,3].map(i=>({dataset:{word:'river',part:String(i)},setAttribute(k,v){this[k]=v;}}));let cue={innerHTML:''};const box={querySelectorAll:()=>buttons,querySelector:()=>cue};for(const b of buttons)b.closest=()=>box;ctx.testButton=buttons[3];vm.runInContext('showPhonicPart(testButton)',ctx);assert(cue.innerHTML.includes('/ɚ/'));assert(cue.innerHTML.includes('捲舌'));assert.equal(buttons[3]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');
+const buttons=[0,1,2,3].map(i=>({dataset:{word:'river',part:String(i)},setAttribute(k,v){this[k]=v;}}));let cue={innerHTML:''};const box={querySelectorAll:()=>buttons,querySelector:()=>cue};for(const b of buttons)b.closest=()=>box;const realPhonicPlayer=ctx.playPhonicSegment;let selectedSound=null;ctx.playPhonicSegment=segment=>{selectedSound=segment};ctx.testButton=buttons[3];vm.runInContext('showPhonicPart(testButton)',ctx);assert(cue.innerHTML.includes('/ɚ/'));assert(cue.innerHTML.includes('捲舌'));assert.equal(buttons[3]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');assert.equal(selectedSound.ipa,'ɚ');
 const template=fs.readFileSync('source/index.template.html','utf8'),check=template.slice(template.indexOf('function check(){'),template.indexOf('function rate('));
 for(const answer of ['blue','wrong']){let plays=0;const nodes=Object.fromEntries(['answer','letters','keyboard-mode','feedback','actions'].map(id=>[id,{value:answer,innerHTML:'',insertAdjacentHTML(where,html){this.innerHTML+=html}}]));Object.assign(ctx,{checked:false,revealed:false,current:{word:'blue',zh:'藍色'},cardMeaning:c=>c.zh,speak(){plays++},document:{getElementById:id=>nodes[id],querySelectorAll:()=>[]}});vm.runInContext(check,ctx);vm.runInContext('check();check()',ctx);assert.equal(nodes.feedback.innerHTML.includes('phonics-help'),answer!=='blue');assert.equal(nodes.actions.innerHTML.includes('看拼讀提示'),answer==='blue');assert.equal(plays,1)}
 console.log('PASS: 1211 catalog entries; '+Object.keys(data).length+' complete sound hints; segments, exceptions, abbreviations, interactive cues, safe fallback and wrong-answer flow');
+
+const audioInstances = [];
+const playbackTimers = new Map();
+let timerId = 0;
+class PhonicAudio {
+  constructor() { this.played = []; this.paused = false; audioInstances.push(this); }
+  play() {
+    this.played.push(this.src);
+    this.onplaying?.();
+    return Promise.resolve();
+  }
+  pause() { this.paused = true; this.onpause?.(); }
+}
+Object.assign(ctx, {
+  Audio:PhonicAudio, URL, speechRequest:0, playingAudio:null,
+  stopPronunciation() {
+    ctx.speechRequest++;
+    ctx.playingAudio?.pause();
+    ctx.playingAudio = null;
+  },
+  audioStatus(message) { ctx.status = message; },
+  clearAudioStatus() { ctx.status = null; },
+  setTimeout(callback) { playbackTimers.set(++timerId, callback); return timerId; },
+  clearTimeout(id) { playbackTimers.delete(id); },
+  document:{baseURI:'https://example.test/word-garden/'},
+  playPhonicSegment:realPhonicPlayer
+});
+ctx.playPhonicSegment(data.river.segments[0]);
+assert(audioInstances[0].src.endsWith('/r.mp3'));
+ctx.playPhonicSegment(data.river.segments[1]);
+assert(audioInstances[0].paused);
+assert(audioInstances[1].src.endsWith('/ih.mp3'));
+audioInstances[0].onended();
+assert.equal(audioInstances[0].played.length,1);
+assert.equal(ctx.playingAudio,audioInstances[1]);
+audioInstances[1].onended();
+assert.equal(ctx.playingAudio,null);
+assert.equal(ctx.status,null);
+ctx.playPhonicSegment(data.river.segments[3]);
+assert(audioInstances.at(-1).src.endsWith('/er.mp3'));
+ctx.playPhonicSegment({phones:['AH0']});
+assert(audioInstances.at(-1).src.endsWith('/ax.mp3'));
+ctx.playPhonicSegment({phones:['Y','UW1']});
+const combined = audioInstances.at(-1);
+assert(combined.src.endsWith('/y.mp3'));
+combined.onended();
+assert(combined.src.endsWith('/uw.mp3'));
+combined.onended();
+assert.equal(ctx.playingAudio,null);
+const beforeSilent = audioInstances.length;
+ctx.playPhonicSegment({phones:[]});
+assert.equal(audioInstances.length,beforeSilent);
+assert(ctx.status.includes('不發音'));
+ctx.playPhonicSegment({phones:['V']});
+const failedAudio = audioInstances.at(-1);
+failedAudio.onerror();
+assert.equal(ctx.playingAudio,null);
+assert(ctx.status.includes('無法播放'));
+const codes = new Set(Object.values(data).flatMap(aid=>aid.phonemes).map(phone=>
+  phone === 'AH0' ? 'ax' : phone.replace(/[012]/g,'').toLowerCase()));
+for (const code of codes) {
+  assert(fs.existsSync('_site/assets/phonemes/'+code+'.mp3'), 'missing phoneme audio '+code);
+}
+console.log('PASS: segment audio, rapid click cancellation, weak vowels, multiple sounds, silence, errors and all phoneme assets');
