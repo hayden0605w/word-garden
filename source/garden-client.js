@@ -17,7 +17,6 @@ function gardenRoundSummary(){const p=gardenProgress(db.garden,day()),newBadges=
 let flowerbedEditing = false;
 let flowerbedPlant = -1;
 let flowerbedMoving = null;
-let flowerbedDew = [];
 let flowerbedMotionPaused = false;
 
 const flowerbedVisitorMoves = {
@@ -114,7 +113,6 @@ function renderFlowerbed(progress) {
     ? moving?'點草地，把'+GARDEN_PLANTS[moving.plant].name+'搬過去。'
       : plants.length>=FLOWERBED_PLANT_LIMIT?'花園已種滿。點一株花，就能移動或收回。'
       : flowerbedPlant>=0?'點草地，種下'+GARDEN_PLANTS[flowerbedPlant].name+'。':'選一株花來種，或點花園裡的花來搬動。'
-    : flowerbedDew.length?'找一找藏在花園裡的三滴露珠。'
     : visiting.length?visiting.map(visitor => visitor.name).join('、')+(visiting.length===1?'來拜訪了！點牠打個招呼。':'來拜訪了！點牠們打個招呼。')
     : plants.length?'點點你的花，看看它有什麼反應。'
     : available?'點「布置花圃」，種下第一株花。':'養出第一朵花，就能布置花圃。';
@@ -122,7 +120,7 @@ function renderFlowerbed(progress) {
     <div class="flowerbed-heading">
       <h3 id="flowerbed-title">🦋 蝴蝶花圃</h3>
       <div class="flowerbed-tools">
-        ${editing?`<span class="tag">${plants.length} / ${FLOWERBED_PLANT_LIMIT} 株</span>`:`<button class="flowerbed-dew-toggle" type="button" onclick="toggleFlowerbedDew()" aria-pressed="${flowerbedDew.length>0}">${flowerbedDew.length?'結束尋找':'💧 找露珠'}</button>`}
+        ${editing?`<span class="tag">${plants.length} / ${FLOWERBED_PLANT_LIMIT} 株</span>`:''}
         ${available?`<button class="flowerbed-edit" type="button" onclick="toggleFlowerbedEditing()" aria-expanded="${editing}" aria-controls="flowerbed-palette">${editing?'完成布置':'布置花圃'}</button>`:''}
       </div>
     </div>
@@ -139,8 +137,6 @@ function renderFlowerbed(progress) {
       </div>
       ${editing?'<span class="flowerbed-planting-area" aria-hidden="true"></span>':''}
       ${plantsHtml}
-      ${flowerbedDew.map(({x,y,found},index) => found?'':`<button type="button" class="flowerbed-dew" style="--x:${x}%;--y:${y}%"
-        onclick="findFlowerbedDew(this,${index})" aria-label="找到一滴露珠"><span class="flowerbed-dew-shine flowerbed-motion-layer" aria-hidden="true"></span></button>`).join('')}
       ${visiting.map(visitor => `<button type="button" class="flowerbed-buddy flowerbed-motion-layer flowerbed-buddy-${visitor.id}" onclick="greetFlowerbedVisitor(this,'${visitor.id}')" aria-label="跟${visitor.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true">${flowerbedVisitorArt(visitor.id)}</span>${sparkle}</button>`).join('')}
     </div>
     <div class="flowerbed-caption">
@@ -172,7 +168,6 @@ function toggleFlowerbedEditing() {
   flowerbedEditing = !flowerbedEditing;
   flowerbedPlant = -1;
   flowerbedMoving = null;
-  flowerbedDew = [];
   redrawFlowerbed('.flowerbed-edit');
 }
 
@@ -272,36 +267,6 @@ function saveFlowerbedPlanting(bed,id,planting) {
   bed.plantings[id] = planting;
   db.garden.flowerbed = bed;
   return save();
-}
-
-function toggleFlowerbedDew() {
-  if (flowerbedDew.length) {
-    flowerbedDew = [];
-  } else {
-    flowerbedDew = [
-      [[14,45],[21,35],[10,63]],
-      [[48,48],[47,24],[59,58]],
-      [[83,78],[90,55],[75,88]]
-    ].map(points => {
-      const [x,y] = points[Math.floor(Math.random()*points.length)];
-      return {x,y,found:false};
-    });
-  }
-  redrawFlowerbed('.flowerbed-dew-toggle');
-}
-
-function findFlowerbedDew(button,index) {
-  flowerbedDew[index].found = true;
-  const count = flowerbedDew.filter(drop => drop.found).length;
-  if (count===flowerbedDew.length) {
-    flowerbedDew = [];
-    redrawFlowerbed('.flowerbed-dew-toggle');
-    document.getElementById('flowerbed-status').textContent = '三滴露珠都找到了！';
-    return;
-  }
-  button.remove();
-  document.querySelector('.flowerbed-dew-toggle').focus({preventScroll:true});
-  document.getElementById('flowerbed-status').textContent = '找到 '+count+' / '+flowerbedDew.length+' 滴露珠，再找找看。';
 }
 
 function greetFlowerbedVisitor(button,id) {

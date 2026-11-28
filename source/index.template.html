@@ -77,8 +77,7 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
 .flowerbed h3,.flowerbed h4{margin:0}
 .flowerbed h4{margin-top:18px}
 .flowerbed .flowerbed-guide,.flowerbed-caption p{font-size:14px;margin:6px 0 10px}
-.flowerbed-edit,.flowerbed-dew-toggle,.flowerbed-edit-actions button,.flowerbed-motion,.flowerbed-palette button,.flowerbed-visitor button{padding:9px 13px;font-size:13px}
-.flowerbed-dew-toggle{background:#e4f2ee;white-space:nowrap}
+.flowerbed-edit,.flowerbed-edit-actions button,.flowerbed-motion,.flowerbed-palette button,.flowerbed-visitor button{padding:9px 13px;font-size:13px}
 .flowerbed-edit{background:#e6edda;white-space:nowrap}
 .flowerbed-edit[aria-expanded=true]{background:#285c45;color:white}
 .flowerbed button:focus-visible{outline:3px solid #285c45;outline-offset:2px}
@@ -161,20 +160,6 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
   animation:flowerbed-sway 5.8s ease-in-out var(--plant-delay) infinite alternate;
 }
 .flowerbed-plot[aria-pressed=true]{outline:2px dashed #416b49;background:#ffffec36}
-.flowerbed-dew{
-  z-index:5;position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;
-  width:45px;height:45px;padding:0;display:grid;place-items:center;background:transparent;
-}
-.flowerbed-dew-shine{
-  width:17px;height:17px;border-radius:5px 66% 53%;transform:rotate(39deg);
-  background:radial-gradient(circle at 27% 28%,#fff 0 13%,#dffaff 20%,#8bd9e5 62%,#529eac 100%);
-  box-shadow:0 0 11px #eafffba8,0 2px 3px #4c6d6275;
-  animation:flowerbed-dew-glimmer 2s ease-in-out infinite alternate;
-}
-@keyframes flowerbed-dew-glimmer{
-  from{opacity:.72;transform:rotate(39deg) scale(.88)}
-  to{opacity:1;transform:rotate(39deg) scale(1.13)}
-}
 .flowerbed-buddy{
   position:absolute;z-index:3;display:grid;place-items:center;
   width:clamp(60px,10%,105px);min-height:46px;padding:0;background:transparent;
