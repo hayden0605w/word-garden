@@ -4,7 +4,6 @@ function spellingAid(word){const key=String(word||'').trim().toLowerCase();if(PH
 function highlightSpelling(part,focus){const tokens=focus.filter(Boolean).slice().sort((a,b)=>b.length-a.length);let html='',i=0;while(i<part.length){const token=tokens.find(t=>part.slice(i,i+t.length).toLowerCase()===t.toLowerCase());if(token){html+='<mark>'+esc(part.slice(i,i+token.length))+'</mark>';i+=token.length}else{html+=esc(part[i]===' '?'␣':part[i]);i++}}return html}
 function phonicsHtml(word){const aid=spellingAid(word);if(!aid.segments)return `<aside class="phonics-help" id="phonics-help"><h3>🧩 拼寫小提示</h3><div class="phonics-parts">${aid.parts.map(p=>`<span>${esc(p)}</span>`).join('')}</div><p>${zhText(aid.note)}</p></aside>`;const first=aid.segments.findIndex(s=>s.letters.trim()&&s.letters!=='-'),segment=aid.segments[first];return `<aside class="phonics-help" id="phonics-help"><div class="phonics-heading"><h3>🧩 ${aid.kind==='abbreviation'?'縮寫怎麼唸':'拆開拼讀'}</h3><button type="button" class="phonics-replay" data-word="${esc(encodeURIComponent(word))}" onclick="speak(decodeURIComponent(this.dataset.word))">🔊 再聽整字</button></div><div class="phonics-parts" aria-label="字母與聲音的對應">${aid.segments.map((part,i)=>part.letters===' '?'<i class="phonics-space" aria-label="單字間隔">／</i>':`<button type="button" class="phonics-segment ${part.ipa?'':'is-silent'}" data-word="${esc(encodeURIComponent(word))}" data-part="${i}" aria-pressed="${i===first}" onclick="showPhonicPart(this)"><b>${esc(part.letters)}</b><small>${part.ipa?'🔊 /'+esc(part.ipa)+'/':'不發音'}</small></button>`).join('')}</div><div class="phonics-cue" aria-live="polite"><strong>${esc(segment.letters)} ${segment.ipa?'/'+esc(segment.ipa)+'/':'不發音'}</strong> ${zhText(segment.cue)}</div><div class="phonics-tip">點字母或音標聽示範。</div><details class="phonics-notes"><summary>拼寫重點</summary><p>${zhText(aid.note)}</p></details></aside>`}
 function showPhonicPart(button){const aid=spellingAid(decodeURIComponent(button.dataset.word)),segment=aid.segments?.[Number(button.dataset.part)];if(!segment)return;const box=button.closest('.phonics-help');box.querySelectorAll('.phonics-segment').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));box.querySelector('.phonics-cue').innerHTML=`<strong>${esc(segment.letters)} ${segment.ipa?'/'+esc(segment.ipa)+'/':'不發音'}</strong> ${zhText(segment.cue)}`;playPhonicSegment(segment)}
-function showPhonics(button){if(!checked||!current||document.getElementById('phonics-help'))return;document.getElementById('feedback').insertAdjacentHTML('beforeend',phonicsHtml(current.word));placePhonicsAid();if(button){button.disabled=true;button.textContent='已顯示拼讀提示'}}
 
 function placePhonicsAid(){if(typeof window==='undefined')return;const aid=document.getElementById('phonics-help'),slot=document.getElementById('study-phonics-slot'),feedback=document.getElementById('feedback');if(!aid||!slot||!feedback)return;const landscape=window.matchMedia('(orientation:landscape) and (min-width:760px) and (any-pointer:coarse)').matches;const target=landscape?slot:feedback;if(aid.parentElement!==target)target.appendChild(aid)}
 if(typeof window!=='undefined')window.addEventListener('resize',placePhonicsAid);
@@ -66,7 +65,9 @@ function setPrivatePhonicsPack(clips) {
 
 function updatePrivatePhonicsStatus(message) {
   document.getElementById('private-phonics-status').textContent = message ??
-    (privatePhonicsUrls.size ? '目前使用個人拼讀音檔。' : '目前使用網站內建的拼讀音檔。');
+    (privatePhonicsRecord?.change ? '個人音檔等待加密同步。' :
+      privatePhonicsUrls.size ? (privatePhonicsAccount ? '目前使用已同步的個人拼讀音檔。' :
+        '目前使用本機個人拼讀音檔。') : '目前使用網站內建的拼讀音檔。');
   document.getElementById('private-phonics-remove').hidden = !privatePhonicsUrls.size;
 }
 
@@ -79,9 +80,7 @@ async function importPrivatePhonics(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) throw new Error('音檔包太大，請選擇個人 IPA 的 JSON 檔。');
   const clips = parsePrivatePhonicsPack(await file.text());
-  await privatePhonicsStorage('readwrite', store => store.put(clips, 'active'));
-  stopPronunciation();
-  setPrivatePhonicsPack(clips);
+  await storePrivatePhonicsChoice(clips);
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
@@ -89,14 +88,6 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const input = document.getElementById('private-phonics-file');
     const remove = document.getElementById('private-phonics-remove');
     if (!input || !remove) return;
-    input.disabled = true;
-    try {
-      setPrivatePhonicsPack(await privatePhonicsStorage('readonly', store => store.get('active')));
-      updatePrivatePhonicsStatus();
-      input.disabled = false;
-    } catch {
-      updatePrivatePhonicsStatus('目前無法讀取這個瀏覽器的音檔儲存空間。');
-    }
     if (new URL(document.URL).searchParams.get('audio') === 'import') showPrivatePhonicsSettings();
     input.addEventListener('change', async () => {
       input.disabled = true;
@@ -116,9 +107,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       input.disabled = true;
       remove.disabled = true;
       try {
-        await privatePhonicsStorage('readwrite', store => store.delete('active'));
-        stopPronunciation();
-        setPrivatePhonicsPack();
+        await storePrivatePhonicsChoice(null);
         updatePrivatePhonicsStatus();
       } catch {
         updatePrivatePhonicsStatus('無法移除個人音檔，請再試一次。');
