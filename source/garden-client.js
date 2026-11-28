@@ -13,72 +13,154 @@ function gardenSidebar(){const p=gardenProgress(db.garden,day());return `<span c
 function gardenSection(){const p=gardenProgress(db.garden,day()),target=p.target;return `<section class="garden-section" aria-labelledby="garden-title"><div class="garden-title-row"><div><div class="eyebrow">YOUR GROWING GARDEN</div><h2 id="garden-title">我的小花園</h2></div><span class="tag">💧 累積 ${p.water} 滴 · 🌼 ${p.flowers+target.rareCount} 株開花</span></div>${renderFlowerbed(p)}<div class="garden-display-grid"><article class="panel garden-current">${plantArt(target.index,target.stage)}<div><span class="tag">${target.rareTarget?'特色植物':'一般植物'} · ${growthStage(target)}</span><h3>${GARDEN_PLANTS[target.index].name}</h3><div class="garden-growth-track" role="progressbar" aria-label="植物開花進度" aria-valuemin="0" aria-valuemax="${target.goal}" aria-valuenow="${target.drops}"><i style="width:${target.drops/target.goal*100}%"></i></div><p><b>${target.drops} / ${target.goal}</b> 滴水 · 還差 ${target.goal-target.drops} 滴開花</p><div class="growth-stages"><span class="${target.stage===0?'current':''}">種子</span><span class="${target.stage===1?'current':''}">發芽</span><span class="${target.stage===2?'current':''}">長葉</span><span>開花</span></div></div></article><article class="panel"><h3>我的植物收藏 <small>${target.available} / ${GARDEN_PLANTS.length} 種</small></h3><div class="plant-collection">${GARDEN_PLANTS.map((plant,i)=>{const count=i<BASIC_PLANT_COUNT?(p.flowers>i?Math.floor((p.flowers-1-i)/BASIC_PLANT_COUNT)+1:0):Number(i<target.available);return `<div class="plant-collection-item ${plant.cost?'plant-rare ':''}${count?'':'plant-locked'}">${count?plantArt(i,3):'<div class="seed-mystery" aria-hidden="true">🌰</div>'}<strong>${count||plant.cost?plant.name:'神祕種子'}</strong><small>${count?'已養成 '+count+' 株':plant.cost?plant.cost+' 滴':i===target.index?'正在照顧':'尚未種下'}</small></div>`}).join('')}</div></article></div><div class="panel garden-badges"><h3>我的成就徽章 <small>${p.badges.filter(b=>b.earned).length} / ${p.badges.length}</small></h3><div class="badge-collection">${p.badges.map(b=>`<div class="garden-badge ${b.earned?'earned':''}"><span aria-hidden="true">${b.earned?b.icon:'🔒'}</span><strong>${b.name}</strong><small>${b.text}</small><em>${b.earned?'已獲得':'繼續探索'}</em></div>`).join('')}</div></div><details class="garden-rules"><summary>水滴與獎勵怎麼獲得？</summary><p>每個不同單字每天第一次完成練習，獲得 1 滴水；答錯也有，每天最多 ${DAILY_WATER_LIMIT} 滴。每 30 滴會養成一株一般植物。集滿 8 種後，累積的水滴也會依序澆灌特色植物。重複練同一字不會重複集點，但仍會更新複習進度。回合徽章需完成至少 5 個不同單字，且這回有獲得新水滴。水滴從這次更新後的練習開始累積。水滴、植物和徽章會跟著學習進度同步。</p></details></section>`}
 function gardenRoundSummary(){const p=gardenProgress(db.garden,day()),newBadges=p.badges.filter(b=>b.earned&&!gardenRoundStartBadges.includes(b.id)),rareBloom=p.target.rareCount>gardenRoundStartRare,bloom=rareBloom||p.flowers>gardenRoundStartFlowers;return `<div class="garden-round-reward" role="status"><div class="round-plant">${plantArt(rareBloom?BASIC_PLANT_COUNT+p.target.rareCount-1:bloom?(p.flowers-1)%BASIC_PLANT_COUNT:p.target.index,bloom?3:p.target.stage,true)}${gardenRoundCredited.size?'<div class="reward-drops" aria-hidden="true"><span>💧</span><span>💧</span><span>💧</span></div>':''}</div><h2>${bloom?'新的花朵開了！':gardenRoundCredited.size?'小花園收到你的照顧了！':'今天的努力，也都記住了！'}</h2><strong class="water-earned">${gardenRoundCredited.size?'💧 ＋'+gardenRoundCredited.size+' 滴水':'💚 複習進度已保存'}</strong><p>${rareBloom?'特色植物已加入收藏，也可以放進蝴蝶花圃。':bloom?'一般植物已加入收藏。':gardenRoundCredited.size?`再 ${p.target.goal-p.target.drops} 滴水，${GARDEN_PLANTS[p.target.index].name}就會開花。`:'這些單字今天已領過水滴，或今日水滴已集滿。'}</p>${newBadges.length?`<div class="new-badges">${newBadges.map(b=>`<span>新徽章 ${b.icon} ${b.name}</span>`).join('')}</div>`:''}</div>`}
 
+let flowerbedEditing = false;
 let flowerbedPlant = -1;
+let flowerbedMotionPaused = false;
+
+const flowerbedVisitorMoves = [
+  {kind:'butterfly', reaction:'蝴蝶轉了一圈，送你一顆星星！', jump:'translateY(-16px) rotate(20deg) scale(1.15)'},
+  {kind:'bird', reaction:'小鳥跳了跳，跟你打招呼！', jump:'translateY(-13px) rotate(-11deg)'},
+  {kind:'rabbit', reaction:'兔子蹦了起來，耳朵也動了！', jump:'translateY(-23px) rotate(9deg)'}
+];
+
 function renderFlowerbed(progress) {
   const bed = mergeFlowerbeds(db.garden?.flowerbed);
   const visitors = flowerbedChallenges(db.garden,day());
   const available = progress.target.available;
-  const selected = visitors[bed.choices.visitor?.value];
+  const visitorIndex = bed.choices.visitor?.value;
+  const selected = visitors[visitorIndex]?.unlocked ? visitors[visitorIndex] : null;
+  const move = flowerbedVisitorMoves[visitorIndex];
+  const editing = flowerbedEditing && available > 0;
+  const hasPlants = [0,1,2].some(slot => GARDEN_PLANTS[bed.choices[slot]?.value]);
+  const sparkle = '<span class="flowerbed-sparkles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></span>';
   const slots = [0,1,2].map(slot => {
-    const plant = GARDEN_PLANTS[bed.choices[slot]?.value];
+    const plantIndex = bed.choices[slot]?.value;
+    const plant = GARDEN_PLANTS[plantIndex];
     return `<div class="flowerbed-position">
-      <button type="button" class="flowerbed-plot" onclick="placeFlowerbedPlant(${slot})" ${available?'':'disabled'} aria-label="花位 ${slot+1}，${plant?plant.name:'空位'}">
-        ${plant?plantArt(bed.choices[slot].value,3):'<span aria-hidden="true">＋</span>'}
+      <button type="button" class="flowerbed-plot" data-flowerbed-plot="${slot}" onclick="tapFlowerbedPlot(this,${slot})" ${available||plant?'':'disabled'} aria-label="花位 ${slot+1}，${plant?plant.name:'空位'}">
+        ${plant?`<span class="flowerbed-art" aria-hidden="true">${plantArt(plantIndex,3)}</span>${sparkle}`:'<span class="flowerbed-empty" aria-hidden="true">+</span>'}
         <strong>${plant?plant.name:'空花位'}</strong>
       </button>
-      ${plant?'<button type="button" class="flowerbed-clear" onclick="clearFlowerbedPlot('+slot+')">收回</button>':''}
+      ${plant&&editing?`<button type="button" class="flowerbed-clear" aria-label="收回花位 ${slot+1} 的${plant.name}" onclick="updateFlowerbed('${slot}',-1)">收回</button>`:''}
     </div>`;
   }).join('');
-  return `<section class="panel flowerbed" aria-labelledby="flowerbed-title">
-    <div class="flowerbed-heading"><h3 id="flowerbed-title">🦋 蝴蝶花圃</h3>
-      ${selected?.unlocked?`<span class="tag">${selected.icon} ${selected.name}正在拜訪</span>`:''}
+  return `<section class="panel flowerbed" aria-labelledby="flowerbed-title" data-editing="${editing}">
+    <div class="flowerbed-heading">
+      <h3 id="flowerbed-title">🦋 蝴蝶花圃</h3>
+      ${available?`<button class="flowerbed-edit" type="button" onclick="toggleFlowerbedEditing()" aria-expanded="${editing}" aria-controls="flowerbed-palette">${editing?'完成布置':'布置花圃'}</button>`:''}
     </div>
-    <p>${available?'先選一種花，再點花位放進去。':'養出第一朵花，就能布置花圃。'}</p>
-    ${available?`<div class="flowerbed-palette" aria-label="可布置的植物">${GARDEN_PLANTS.slice(0,available).map((plant,index)=>
-      `<button type="button" aria-pressed="${flowerbedPlant===index}" onclick="selectFlowerbedPlant(${index})">${plant.icon} ${plant.name}</button>`).join('')}</div>`:''}
-    <div class="flowerbed-plots">${slots}</div>
-    <p id="flowerbed-status" role="status" tabindex="-1"></p>
+    <div id="flowerbed-palette" class="flowerbed-palette" ${editing?'':'hidden'} aria-label="可布置的植物">${editing?GARDEN_PLANTS.slice(0,available).map((plant,index)=>
+      `<button type="button" aria-pressed="${flowerbedPlant===index}" onclick="selectFlowerbedPlant(${index})"><span aria-hidden="true">${plant.icon}</span> ${plant.name}</button>`).join(''):''}</div>
+    <div class="flowerbed-scene" id="flowerbed-scene" data-paused="${flowerbedMotionPaused}">
+      <div class="flowerbed-landscape" aria-hidden="true">
+        <span class="flowerbed-sun"></span><span class="flowerbed-cloud"></span><span class="flowerbed-cloud flowerbed-cloud-small"></span>
+        <span class="flowerbed-hill flowerbed-hill-far"></span><span class="flowerbed-hill flowerbed-hill-near"></span>
+        <span class="flowerbed-ground"></span><span class="flowerbed-path"></span><span class="flowerbed-meadow"></span>
+      </div>
+      <div class="flowerbed-plots">${slots}</div>
+      ${selected?`<button type="button" class="flowerbed-buddy flowerbed-buddy-${move.kind}" onclick="greetFlowerbedVisitor(this,${visitorIndex})" aria-label="跟${selected.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true">${selected.icon}</span>${sparkle}</button>`:''}
+    </div>
+    <div class="flowerbed-caption">
+      <p id="flowerbed-status" role="status">${editing
+        ? flowerbedPlant>=0?'點一個花位，把'+GARDEN_PLANTS[flowerbedPlant].name+'種下去。':'選一株花，再點想種的花位。'
+        : selected?selected.name+'來拜訪了！點牠打個招呼。'
+        : hasPlants?'點點你的花，看看它有什麼反應。'
+        : available?'點空花位，種下第一株花。':'養出第一朵花，就能布置花圃。'}</p>
+      <button type="button" class="flowerbed-motion" onclick="toggleFlowerbedMotion(this)" aria-controls="flowerbed-scene">${flowerbedMotionPaused?'播放動畫':'暫停動畫'}</button>
+    </div>
     <h4>訪客圖鑑</h4>
-    <p>${bed.started?'每個任務分開累計，每個字只算一次。每項任務達標後，可以邀請一位訪客來花圃。':'放入第一株花後，隔天開始累計挑戰。'}</p>
+    <p class="flowerbed-guide">${bed.started?'每項任務中，同一個字只計一次。達標後就能邀請訪客。':'放入第一株花後，隔天開始累計挑戰。'}</p>
     <div class="flowerbed-visitors">${visitors.map((visitor,index)=>`
       <article class="flowerbed-visitor">
-        <strong>${visitor.icon} ${visitor.name}</strong>
+        <strong><span aria-hidden="true">${visitor.icon}</span> ${visitor.name}</strong>
         <p>${visitor.corrected?'訂正':'成功拼出'} <b>${visitor.words}</b> 個不同單字，分至少 <b>${visitor.days}</b> 天完成。</p>
         <p>${Math.min(visitor.wordCount,visitor.words)} / ${visitor.words} 字 · ${Math.min(visitor.dayCount,visitor.days)} / ${visitor.days} 天</p>
         ${visitor.unlocked?`<button type="button" onclick="chooseFlowerbedVisitor(${index})" ${selected===visitor?'disabled':''}>${selected===visitor?'拜訪中':'邀請拜訪'}</button>`:'<span class="tag">等待解鎖</span>'}
       </article>`).join('')}</div>
   </section>`;
 }
+
+function redrawFlowerbed(focusSelector) {
+  document.querySelector('.flowerbed').outerHTML = renderFlowerbed(gardenProgress(db.garden,day()));
+  document.querySelector('.flowerbed '+focusSelector)?.focus({preventScroll:true});
+}
+
+function toggleFlowerbedEditing() {
+  flowerbedEditing = !flowerbedEditing;
+  flowerbedPlant = -1;
+  redrawFlowerbed('.flowerbed-edit');
+}
+
 function selectFlowerbedPlant(index) {
   flowerbedPlant = index;
   document.querySelectorAll('.flowerbed-palette button').forEach((button,i) =>
     button.setAttribute('aria-pressed',String(i===index)));
-  document.getElementById('flowerbed-status').textContent = '已選擇'+GARDEN_PLANTS[index].name+'，請點一個花位。';
+  document.getElementById('flowerbed-status').textContent = '點一個花位，把'+GARDEN_PLANTS[index].name+'種下去。';
 }
-function placeFlowerbedPlant(slot) {
-  if (flowerbedPlant<0) {
-    document.getElementById('flowerbed-status').textContent = '先從上面選一種花。';
+
+function tapFlowerbedPlot(button,slot) {
+  if (flowerbedEditing) {
+    if (flowerbedPlant<0) {
+      document.getElementById('flowerbed-status').textContent = '先選一株花，再點花位。';
+      return;
+    }
+    if (flowerbedPlant<gardenProgress(db.garden,day()).target.available) updateFlowerbed(String(slot),flowerbedPlant);
     return;
   }
-  if (flowerbedPlant>=gardenProgress(db.garden,day()).target.available) return;
-  updateFlowerbed(String(slot),flowerbedPlant,true);
+  const plant = GARDEN_PLANTS[db.garden?.flowerbed?.choices?.[slot]?.value];
+  if (plant) {
+    flowerbedReaction(button,plant.name+'搖了搖葉子，送你一顆星星！','translateY(-9px) rotate(-8deg) scale(1.08)');
+  } else {
+    toggleFlowerbedEditing();
+  }
 }
-function clearFlowerbedPlot(slot) {
-  updateFlowerbed(String(slot),-1,false);
+
+function greetFlowerbedVisitor(button,index) {
+  const move = flowerbedVisitorMoves[index];
+  flowerbedReaction(button,move.reaction,move.jump);
 }
+
+function flowerbedReaction(button,message,jump) {
+  document.getElementById('flowerbed-status').textContent = message;
+  if (flowerbedMotionPaused || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const art = button.querySelector('.flowerbed-art');
+  const sparkles = button.querySelector('.flowerbed-sparkles');
+  for (const element of [art,sparkles]) element.getAnimations().forEach(animation => animation.cancel());
+  art.animate([{transform:'none'},{transform:jump},{transform:'none'}],{duration:580,easing:'ease-in-out'});
+  sparkles.animate([
+    {opacity:0,transform:'translateY(8px) scale(.55)'},
+    {opacity:1,transform:'translateY(-9px) scale(1)',offset:.3},
+    {opacity:0,transform:'translateY(-30px) scale(1.2)'}
+  ],{duration:720,easing:'ease-out'});
+}
+
+function toggleFlowerbedMotion(button) {
+  flowerbedMotionPaused = !flowerbedMotionPaused;
+  document.getElementById('flowerbed-scene').dataset.paused = String(flowerbedMotionPaused);
+  button.textContent = flowerbedMotionPaused?'播放動畫':'暫停動畫';
+}
+
 function chooseFlowerbedVisitor(index) {
-  if (flowerbedChallenges(db.garden,day())[index]?.unlocked) updateFlowerbed('visitor',index,false);
+  if (flowerbedChallenges(db.garden,day())[index]?.unlocked) updateFlowerbed('visitor',index);
 }
-function updateFlowerbed(slot,value,startsChallenge) {
+
+function updateFlowerbed(slot,value) {
   const bed = mergeFlowerbeds(db.garden.flowerbed);
-  if (startsChallenge&&!bed.started) bed.started = day();
+  if (slot!=='visitor' && value>=0 && !bed.started) bed.started = day();
   bed.choices[slot] = {value,at:Math.max(Date.now(),(bed.choices[slot]?.at||0)+1)};
   db.garden.flowerbed = bed;
   const saved = save();
-  render();
-  const status = document.getElementById('flowerbed-status');
-  status.textContent = saved ? '花圃已更新。' : '目前無法儲存花圃。';
-  status.focus({preventScroll:true});
+  if (slot==='visitor') {
+    redrawFlowerbed('.flowerbed-buddy');
+    const buddy = document.querySelector('.flowerbed-buddy');
+    buddy.scrollIntoView({block:'nearest'});
+    if (saved) flowerbedReaction(buddy,'歡迎'+FLOWERBED_VISITORS[value].name+'來玩！',flowerbedVisitorMoves[value].jump);
+  } else {
+    redrawFlowerbed('[data-flowerbed-plot="'+slot+'"]');
+    if (saved) document.getElementById('flowerbed-status').textContent =
+      value<0?'花收回收藏了。':GARDEN_PLANTS[value].name+'種好了！';
+  }
+  if (!saved) document.getElementById('flowerbed-status').textContent = '目前無法儲存花圃。';
 }
 
 function rarePlantArt(index,stage,animate){
