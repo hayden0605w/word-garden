@@ -18,7 +18,7 @@ function playPhonicSegment(segment) {
   const request = ++speechRequest;
   const clips = segment.phones.map(phone => {
     const code = phone === 'AH0' ? 'ax' : phone.replace(/[012]/g, '').toLowerCase();
-    return new URL('assets/phonemes/' + code + '.mp3?v=teaching-v3-20261128', document.baseURI).href;
+    return new URL('assets/phonemes/' + code + '.mp3?v=r-short-vowels-v4-20261128', document.baseURI).href;
   });
   const audio = new Audio();
   let clipIndex = 0;

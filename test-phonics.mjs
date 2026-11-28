@@ -10,7 +10,7 @@ for(const [word,aid] of Object.entries(data)){
  assert.deepEqual(aid.segments.flatMap(s=>s.phones),aid.phonemes,word);
  for(const s of aid.segments){assert(s.cue.trim(),word);assert.equal(Boolean(s.ipa),s.phones.length>0,word)}
 }
-assert.deepEqual(data.river.parts,['r','i','v','er']);assert.deepEqual(data.river.segments.map(x=>x.ipa),['r','ɪ','v','ɚ']);
+assert.deepEqual(data.river.parts,['r','i','v','er']);assert.deepEqual(data.river.segments.map(x=>x.ipa),['ɹ','ɪ','v','ɚ']);
 assert.deepEqual(data.teacher.parts,['t','ea','ch','er']);assert.deepEqual(data.blue.parts,['b','l','ue']);
 assert.equal(data.cake.segments.at(-1).ipa,'');assert.equal(data.give.segments.find(x=>x.letters==='i').ipa,'ɪ');assert.equal(data.said.segments.find(x=>x.letters==='ai').ipa,'ɛ');assert.equal(data.busy.segments.find(x=>x.letters==='u').ipa,'ɪ');
 assert.equal(data['a.m.'].kind,'abbreviation');assert.equal(data['mr.'].segments.length,1);assert.equal(data['t-shirt'].segments[0].cue,'這裡唸字母名稱。');

@@ -1324,17 +1324,17 @@
     "sha256": "1d6dba97eeb65c99c63b2a56d3751c0241446b051f7257430611eac552eb03cf"
   },
   "mountain": {
-    "file": "mountain-6791e0d24ef9.mp3",
-    "url": "assets/phonemes/words/mountain-6791e0d24ef9.mp3",
-    "source": "https://commons.wikimedia.org/wiki/File:En-uk-mountain.ogg",
+    "file": "mountain-official-remote.mp3",
+    "url": "https://media.merriam-webster.com/audio/prons/en/us/mp3/m/mounta01.mp3",
+    "external": true,
+    "source": "https://www.merriam-webster.com/dictionary/mountain",
     "license": {
-      "name": "CC BY 3.0 us",
-      "url": "https://creativecommons.org/licenses/by/3.0/us/deed.en"
+      "name": "Merriam-Webster official audio (online reference)",
+      "url": "https://www.merriam-webster.com/terms-of-use"
     },
-    "author": "Association Shtooka, Judith Franck",
-    "note": "Free Dictionary API 所列英式真人錄音；完整兩音節示範",
-    "composite": false,
-    "sha256": "6791e0d24ef9930a0cc9e11134db172003916570e504298f5bfeb1132f77b417"
+    "author": "Merriam-Webster",
+    "note": "官方美式字典發音；重音在第一音節；線上播放",
+    "composite": false
   },
   "eraser": {
     "file": "eraser-afdd6c826789.mp3",

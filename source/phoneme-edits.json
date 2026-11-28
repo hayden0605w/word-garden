@@ -1,32 +1,8 @@
 {
-  "description": "38 English sound recordings replaced with Phonicademy teaching sounds. When the source repeats a sound, keep its first complete demonstration including surrounding silence. No phoneme-boundary cuts, speed changes, pitch changes or time stretching. AX and ER keep their original complete single-sound recordings.",
+  "description": "31 Phonicademy teaching sounds, 8 complete Commons vowel recordings, and the restored Commons /ɹ/ excerpt. Short vowels retain their original natural duration; no uniform duration, pitch or speed changes.",
   "source": "https://phonicademy.com/phonemes",
   "license": "https://phonicademy.com/audio-license",
   "clips": {
-    "AA": {
-      "sourceFile": "o.mp3",
-      "start": 0,
-      "end": 1.0,
-      "sourceDemonstrations": 1,
-      "duration": 1.044898,
-      "sha256": "d6e8d04973f4d908df361887cba3bbb23a286fb6670d6598331533a27ce84a3c"
-    },
-    "AE": {
-      "sourceFile": "a.mp3",
-      "start": 0,
-      "end": 1.05,
-      "sourceDemonstrations": 1,
-      "duration": 1.097143,
-      "sha256": "5fd82ac047065140dd29bd77dcc94ccaf7e1f80659b93cbccd739c0d845e0d32"
-    },
-    "AH": {
-      "sourceFile": "u.mp3",
-      "start": 0,
-      "end": 1.0,
-      "sourceDemonstrations": 1,
-      "duration": 1.044898,
-      "sha256": "ddd822c3d5742617fe7b377ae99a6391878e4a7600a620572aeea60601dd5486"
-    },
     "AO": {
       "sourceFile": "aw.mp3",
       "start": 0,
@@ -83,14 +59,6 @@
       "duration": 1.462857,
       "sha256": "f73dd3512f138dbdc9b4187e5e2d51904d2e15447fd3342de00c83c75e6a2062"
     },
-    "EH": {
-      "sourceFile": "e.mp3",
-      "start": 0,
-      "end": 1.0,
-      "sourceDemonstrations": 1,
-      "duration": 1.044898,
-      "sha256": "1b10faae7857e0b7d04e2411697161ba06f53f7b7d0fd36702cf7975055f7014"
-    },
     "EY": {
       "sourceFile": "ai.mp3",
       "start": 0,
@@ -122,14 +90,6 @@
       "sourceDemonstrations": 3,
       "duration": 0.496327,
       "sha256": "fe3db7c32ad8619281426bb8712aea9a79f56a5e5a4557ac601c7a7d2525b2f6"
-    },
-    "IH": {
-      "sourceFile": "i.mp3",
-      "start": 0,
-      "end": 1.0,
-      "sourceDemonstrations": 1,
-      "duration": 1.044898,
-      "sha256": "a3b340988d58b36e2a2fc50bcc77898ef5522bc207c93bbbbcbc0f683be432e4"
     },
     "IY": {
       "sourceFile": "ee.mp3",
@@ -211,14 +171,6 @@
       "duration": 0.313469,
       "sha256": "e3e7db7afa6abe263b30378a1cc0b04b9a1ca1c4b1d4599568eed78c2892ad5b"
     },
-    "R": {
-      "sourceFile": "r.mp3",
-      "start": 0,
-      "end": 1.0,
-      "sourceDemonstrations": 1,
-      "duration": 1.044898,
-      "sha256": "fce0dcd721fd926d4dd9be4a856e999a17b6824c670871f5a37d0ff98b2d8410"
-    },
     "S": {
       "sourceFile": "s.mp3",
       "start": 0,
@@ -250,14 +202,6 @@
       "sourceDemonstrations": 1,
       "duration": 1.07102,
       "sha256": "5b59bcdee2429426160b2e1bb9284ed4313f3ef817c270f33ce080961e295f5b"
-    },
-    "UH": {
-      "sourceFile": "oo-book.mp3",
-      "start": 0,
-      "end": 1.0,
-      "sourceDemonstrations": 1,
-      "duration": 1.044898,
-      "sha256": "467a3ea07342a0309558c6882184b946d90c9e601e6a231b8ce9d52ebace0a36"
     },
     "UW": {
       "sourceFile": "oo.mp3",
@@ -307,5 +251,92 @@
       "duration": 1.38449,
       "sha256": "819ea36a54f767c1542f86181b9168a92afe90338cd9d32ee3d2a213c0815f28"
     }
+  },
+  "restoredShortVowels": {
+    "AA": {
+      "code": "AA",
+      "ipa": "ɑ",
+      "file": "aa.mp3",
+      "source": "https://commons.wikimedia.org/wiki/File:Open_back_unrounded_vowel.ogg",
+      "license": {
+        "name": "CC BY-SA 3.0",
+        "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "author": "No machine-readable author provided. Denelson83 assumed (based on copyright claims).",
+      "changes": "Restored original complete short-vowel recording. Converted to mono MP3 and normalized volume; natural pitch, speed and duration preserved.",
+      "sha256": "808fad4302601db9ac045ede52a8f311324981ad3195968b2151d6c85f4b5280"
+    },
+    "AE": {
+      "code": "AE",
+      "ipa": "æ",
+      "file": "ae.mp3",
+      "source": "https://commons.wikimedia.org/wiki/File:Near-open_front_unrounded_vowel.ogg",
+      "license": {
+        "name": "CC BY-SA 3.0",
+        "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "author": "No machine-readable author provided. Denelson83 assumed (based on copyright claims).",
+      "changes": "Restored original complete short-vowel recording. Converted to mono MP3 and normalized volume; natural pitch, speed and duration preserved.",
+      "sha256": "d47f1bca000c8ffc6299e366c9009e0cc9fb23f4abe9676b81eb2f95ed81c22c"
+    },
+    "AH": {
+      "code": "AH",
+      "ipa": "ʌ",
+      "file": "ah.mp3",
+      "source": "https://commons.wikimedia.org/wiki/File:PR-open-mid_back_unrounded_vowel2.ogg",
+      "license": {
+        "name": "CC BY-SA 4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0"
+      },
+      "author": "RoachPeter",
+      "changes": "Restored original complete short-vowel recording. Converted to mono MP3 and normalized volume; natural pitch, speed and duration preserved.",
+      "sha256": "41f4880528b2c2115591b45073207f27d5cb005e063f5c8d196d7c13f14e6125"
+    },
+    "EH": {
+      "code": "EH",
+      "ipa": "ɛ",
+      "file": "eh.mp3",
+      "source": "https://commons.wikimedia.org/wiki/File:Open-mid_front_unrounded_vowel.ogg",
+      "license": {
+        "name": "CC BY-SA 3.0",
+        "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "author": "No machine-readable author provided. Denelson83 assumed (based on copyright claims).",
+      "changes": "Restored original complete short-vowel recording. Converted to mono MP3 and normalized volume; natural pitch, speed and duration preserved.",
+      "sha256": "27473909f9550476feeae1f8a50f14eab37e9003165670d857a7fad4a7c4316a"
+    },
+    "IH": {
+      "code": "IH",
+      "ipa": "ɪ",
+      "file": "ih.mp3",
+      "source": "https://commons.wikimedia.org/wiki/File:Near-close_near-front_unrounded_vowel.ogg",
+      "license": {
+        "name": "CC BY-SA 3.0",
+        "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "author": "No machine-readable author provided. Denelson83 assumed (based on copyright claims).",
+      "changes": "Restored original complete short-vowel recording. Converted to mono MP3 and normalized volume; natural pitch, speed and duration preserved.",
+      "sha256": "7d9801cea4b66b9e23f30dd96f067323768b2bc579037bd331cd97734cf20ac0"
+    },
+    "UH": {
+      "code": "UH",
+      "ipa": "ʊ",
+      "file": "uh.mp3",
+      "source": "https://commons.wikimedia.org/wiki/File:Near-close_near-back_rounded_vowel.ogg",
+      "license": {
+        "name": "CC BY-SA 3.0",
+        "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "author": "No machine-readable author provided. Denelson83 assumed (based on copyright claims).",
+      "changes": "Restored original complete short-vowel recording. Converted to mono MP3 and normalized volume; natural pitch, speed and duration preserved.",
+      "sha256": "2580708e3a2db255a8edefd9fd9a549fd003aaad3dfcf2a7b61d95aa26c2f75a"
+    }
+  },
+  "rOverride": {
+    "ipa": "ɹ",
+    "source": "https://commons.wikimedia.org/wiki/File:Alveolar_approximant.ogg",
+    "start": 0.315,
+    "end": 0.445,
+    "sha256": "af22eee84f9cc95def48bc732b1bdfd7760ef26caf9b0e462e251b4171c0569e"
   }
 }
