@@ -10,9 +10,12 @@ for(const [word,aid] of Object.entries(data)){
  assert.deepEqual(aid.segments.flatMap(s=>s.phones),aid.phonemes,word);
  for(const s of aid.segments){assert(s.cue.trim(),word);assert.equal(Boolean(s.ipa),s.phones.length>0,word)}
 }
-assert.deepEqual(data.river.parts,['r','i','v','er']);assert.deepEqual(data.river.segments.map(x=>x.ipa),['ɹ','ɪ','v','ɚ']);
+assert.deepEqual(data.river.parts,['r','i','v','er']);assert.deepEqual(data.river.segments.map(x=>x.ipa),['r','ɪ','v','ɚ']);
 assert.deepEqual(data.teacher.parts,['t','ea','ch','er']);assert.deepEqual(data.blue.parts,['b','l','ue']);
-assert.equal(data.cake.segments.at(-1).ipa,'');assert.equal(data.give.segments.find(x=>x.letters==='i').ipa,'ɪ');assert.equal(data.said.segments.find(x=>x.letters==='ai').ipa,'ɛ');assert.equal(data.busy.segments.find(x=>x.letters==='u').ipa,'ɪ');
+assert.equal(data.cake.segments.at(-1).ipa,'');assert.equal(data.give.segments.find(x=>x.letters==='i').ipa,'ɪ');assert.equal(data.said.segments.find(x=>x.letters==='ai').ipa,'e');assert.equal(data.busy.segments.find(x=>x.letters==='u').ipa,'ɪ');
+assert.equal(data.happy.segments.at(-1).ipa, 'i');
+assert.equal(data.bird.segments.find(part => part.letters === 'ir').ipa, 'ɝː');
+assert.equal(data.boy.segments.at(-1).ipa, 'ɔɪ');
 assert.equal(data['a.m.'].kind,'abbreviation');assert.equal(data['mr.'].segments.length,1);assert.equal(data['t-shirt'].segments[0].cue,'這裡唸字母名稱。');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8').replace('/* PHONICS_DATA */',JSON.stringify(bundle)),ctx);
@@ -71,8 +74,8 @@ assert(combined.src.split('?')[0].endsWith('/uw.mp3'));
 combined.onended();
 assert.equal(ctx.playingAudio,null);
 for (const word of ['car', 'heart', 'postcard']) {
-  const segment = data[word].segments.find(part => part.ipa === 'ɑɹ');
-  assert(segment, word + ' should contain /ɑɹ/');
+  const segment = data[word].segments.find(part => part.ipa === 'ɑːr');
+  assert(segment, word + ' should contain /ɑːr/');
   ctx.playPhonicSegment(segment);
   const rhoticVowel = audioInstances.at(-1);
   assert.equal(new URL(rhoticVowel.src).pathname, '/word-garden/assets/phonemes/ar.mp3');
@@ -80,7 +83,7 @@ for (const word of ['car', 'heart', 'postcard']) {
   assert.equal(rhoticVowel.played.length, 1, word + ' should not play a separate /ɹ/');
   assert.equal(ctx.playingAudio, null);
 }
-assert(fs.existsSync('_site/assets/phonemes/ar.mp3'), 'missing /ɑɹ/ recording');
+assert(fs.existsSync('_site/assets/phonemes/ar.mp3'), 'missing /ɑːr/ recording');
 const beforeSilent = audioInstances.length;
 ctx.playPhonicSegment({phones:[]});
 assert.equal(audioInstances.length,beforeSilent);
