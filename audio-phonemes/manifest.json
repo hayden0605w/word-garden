@@ -2,11 +2,31 @@
   {
     "path": "audio-phonemes/part-000.bin",
     "size": 100000,
-    "sha256": "be18429b1b51e0f830d54bd40e2883d27f495b181d6664475f4f65d0dcd8f3dc"
+    "sha256": "7b2c5c4c12a80b0bd3e66bc781b88ef78482caf70a5b1db930bb4d7e0c45ecd9"
   },
   {
     "path": "audio-phonemes/part-001.bin",
-    "size": 38684,
-    "sha256": "e5819462b15ab817c99008096be68f18bbfd5be7ad4336b573ebe7fb0993f2a8"
+    "size": 100000,
+    "sha256": "6481c88a1c5f15375a993eb8b05fa0ac0987b8fbad82aed9c471dc2d03d4a76a"
+  },
+  {
+    "path": "audio-phonemes/part-002.bin",
+    "size": 100000,
+    "sha256": "ae279ce115a7e4ac12901b8eb828cbe855c97c031aa0d88a7d65421cebc7ad7d"
+  },
+  {
+    "path": "audio-phonemes/part-003.bin",
+    "size": 100000,
+    "sha256": "35fb26f72c293e0198ac18dc71d22fd8cb82264aedc21e391ed96f0cc4324ff5"
+  },
+  {
+    "path": "audio-phonemes/part-004.bin",
+    "size": 100000,
+    "sha256": "3d3855eae73a68eaf7047c815d54414637f284c692fbfd5ef0f02a0bf92eefb5"
+  },
+  {
+    "path": "audio-phonemes/part-005.bin",
+    "size": 14795,
+    "sha256": "4c17c87bf1df0ebf1b4984a632cf7348cd9f0420930792efb51b32cc6bcde90f"
   }
 ]

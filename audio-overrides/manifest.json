@@ -1322,5 +1322,31 @@
     "note": "Free Dictionary API 所列美式真人錄音",
     "composite": false,
     "sha256": "1d6dba97eeb65c99c63b2a56d3751c0241446b051f7257430611eac552eb03cf"
+  },
+  "mountain": {
+    "file": "mountain-6791e0d24ef9.mp3",
+    "url": "assets/phonemes/words/mountain-6791e0d24ef9.mp3",
+    "source": "https://commons.wikimedia.org/wiki/File:En-uk-mountain.ogg",
+    "license": {
+      "name": "CC BY 3.0 us",
+      "url": "https://creativecommons.org/licenses/by/3.0/us/deed.en"
+    },
+    "author": "Association Shtooka, Judith Franck",
+    "note": "Free Dictionary API 所列英式真人錄音；完整兩音節示範",
+    "composite": false,
+    "sha256": "6791e0d24ef9930a0cc9e11134db172003916570e504298f5bfeb1132f77b417"
+  },
+  "eraser": {
+    "file": "eraser-afdd6c826789.mp3",
+    "url": "assets/phonemes/words/eraser-afdd6c826789.mp3",
+    "source": "https://commons.wikimedia.org/wiki/File:LL-Q1860_(eng)-Wodencafe-eraser.wav",
+    "license": {
+      "name": "CC0",
+      "url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    "author": "Wodencafe (Lingua Libre)",
+    "note": "改用 Lingua Libre／Wodencafe 的另一筆真人錄音",
+    "composite": false,
+    "sha256": "afdd6c826789bacf7152b05be6fe0fd9fb1f4606e4919d9526d12a6e2bb27a26"
   }
 }

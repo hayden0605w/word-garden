@@ -1,30 +1,311 @@
 {
-  "description": "Source recording excerpts chosen from waveform and spectrogram boundaries to remove vowel contexts and repeated demonstrations. Times are seconds in the original Commons recordings; attribution is in assets/phonemes/sources.json.",
+  "description": "38 English sound recordings replaced with Phonicademy teaching sounds. When the source repeats a sound, keep its first complete demonstration including surrounding silence. No phoneme-boundary cuts, speed changes, pitch changes or time stretching. AX and ER keep their original complete single-sound recordings.",
+  "source": "https://phonicademy.com/phonemes",
+  "license": "https://phonicademy.com/audio-license",
   "clips": {
-    "B": [0.205, 0.265],
-    "CH": [0.215, 0.335],
-    "D": [0.210, 0.270],
-    "DH": [0.255, 0.410],
-    "F": [0.080, 0.220],
-    "G": [0.215, 0.280],
-    "HH": [0.240, 0.455],
-    "JH": [0.060, 0.125],
-    "K": [0.200, 0.255],
-    "L": [0.260, 0.450],
-    "M": [0.230, 0.365],
-    "N": [0.280, 0.440],
-    "NG": [0.220, 0.365],
-    "P": [0.000, 0.050],
-    "R": [0.315, 0.445],
-    "S": [0.270, 0.430],
-    "SH": [0.230, 0.445],
-    "T": [0.215, 0.265],
-    "TH": [0.085, 0.240],
-    "V": [0.275, 0.455],
-    "W": [0.040, 0.145],
-    "Y": [0.250, 0.375],
-    "Z": [0.250, 0.390],
-    "ZH": [0.340, 0.550]
-  },
-  "processing": "Preserve pitch and speed. Normalize excerpt peaks to -3.7 dBFS, add 3 ms edge fades, 60 ms lead silence and 120 ms tail silence. Do not loop or repeat."
+    "AA": {
+      "sourceFile": "o.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "d6e8d04973f4d908df361887cba3bbb23a286fb6670d6598331533a27ce84a3c"
+    },
+    "AE": {
+      "sourceFile": "a.mp3",
+      "start": 0,
+      "end": 1.05,
+      "sourceDemonstrations": 1,
+      "duration": 1.097143,
+      "sha256": "5fd82ac047065140dd29bd77dcc94ccaf7e1f80659b93cbccd739c0d845e0d32"
+    },
+    "AH": {
+      "sourceFile": "u.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "ddd822c3d5742617fe7b377ae99a6391878e4a7600a620572aeea60601dd5486"
+    },
+    "AO": {
+      "sourceFile": "aw.mp3",
+      "start": 0,
+      "end": 0.9329375,
+      "sourceDemonstrations": 1,
+      "duration": 0.966531,
+      "sha256": "17e7a20802b1103b26acfbdc3581f4c628f850dc27c34d82d2bd739c6c5c0d0e"
+    },
+    "AW": {
+      "sourceFile": "ow.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "7eca56213b9ff89aba0866e3b28c3d8968c2d3f68c1b3de795ec842ed30e86a4"
+    },
+    "AY": {
+      "sourceFile": "igh.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "bf3ab87ea2ba8bf32c8bdea921305eb2c28d0e923f79c20af89a03eb653caf17"
+    },
+    "B": {
+      "sourceFile": "b.mp3",
+      "start": 0.05,
+      "end": 0.31,
+      "sourceDemonstrations": 3,
+      "duration": 0.287347,
+      "sha256": "2b5099def4425eccf9286cb353ac6b23cf47cfbe455d3771fa82193b747bc5ec"
+    },
+    "CH": {
+      "sourceFile": "ch.mp3",
+      "start": 0.06,
+      "end": 0.42000000000000004,
+      "sourceDemonstrations": 3,
+      "duration": 0.391837,
+      "sha256": "0319a73f30f642b8c9c4ac08345ca6f26f06a6b6cba515493aa6c9139ce5d6dd"
+    },
+    "D": {
+      "sourceFile": "d.mp3",
+      "start": 0.06,
+      "end": 0.28,
+      "sourceDemonstrations": 3,
+      "duration": 0.261224,
+      "sha256": "b2e5e378ccf6f4706b0341b3de710f6a378ca1760df33285eeb993d1b391951d"
+    },
+    "DH": {
+      "sourceFile": "th-voiced.mp3",
+      "start": 0,
+      "end": 1.427125,
+      "sourceDemonstrations": 1,
+      "duration": 1.462857,
+      "sha256": "f73dd3512f138dbdc9b4187e5e2d51904d2e15447fd3342de00c83c75e6a2062"
+    },
+    "EH": {
+      "sourceFile": "e.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "1b10faae7857e0b7d04e2411697161ba06f53f7b7d0fd36702cf7975055f7014"
+    },
+    "EY": {
+      "sourceFile": "ai.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "ec5dfa142eb78d4b73e55d20b8f1c3d37adc0fa5f93cb6590191d0511b628bb3"
+    },
+    "F": {
+      "sourceFile": "f.mp3",
+      "start": 0,
+      "end": 0.97825,
+      "sourceDemonstrations": 1,
+      "duration": 1.018776,
+      "sha256": "34234270e25baa650925579ecd95c1bf1436672b8c45a7cabe44b459008f32c7"
+    },
+    "G": {
+      "sourceFile": "g.mp3",
+      "start": 0.06,
+      "end": 0.29000000000000004,
+      "sourceDemonstrations": 3,
+      "duration": 0.261224,
+      "sha256": "411c552cf67759d767325d137ffed8c587e72236192c1a5c6ead12326984a24f"
+    },
+    "HH": {
+      "sourceFile": "h.mp3",
+      "start": 0.06,
+      "end": 0.52,
+      "sourceDemonstrations": 3,
+      "duration": 0.496327,
+      "sha256": "fe3db7c32ad8619281426bb8712aea9a79f56a5e5a4557ac601c7a7d2525b2f6"
+    },
+    "IH": {
+      "sourceFile": "i.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "a3b340988d58b36e2a2fc50bcc77898ef5522bc207c93bbbbcbc0f683be432e4"
+    },
+    "IY": {
+      "sourceFile": "ee.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "fad5f25aaaa0b2d8a039e447c7ad3d0144a439a52521d6494ac8960b3b77eb35"
+    },
+    "JH": {
+      "sourceFile": "j.mp3",
+      "start": 0.06,
+      "end": 0.4,
+      "sourceDemonstrations": 3,
+      "duration": 0.391837,
+      "sha256": "376a9095e595b9337c62fcbb646968abcee8ee0598cf6c0c29aae0d12faf6ad4"
+    },
+    "K": {
+      "sourceFile": "k.mp3",
+      "start": 0.06,
+      "end": 0.4,
+      "sourceDemonstrations": 3,
+      "duration": 0.391837,
+      "sha256": "0e4d12947e8db198a8fc587912ccca4d9486dea08dd634da639a67d8f89bca8c"
+    },
+    "L": {
+      "sourceFile": "l.mp3",
+      "start": 0,
+      "end": 0.61,
+      "sourceDemonstrations": 1,
+      "duration": 0.653061,
+      "sha256": "ded2c42da754336ef30ea27020b4f3bb316d23edf76736bbbce2318ae554dd5f"
+    },
+    "M": {
+      "sourceFile": "m.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "a8cd12dd485dc0f343564618a6ffd1d29074612dbe7eed1e494c37eee6df1571"
+    },
+    "N": {
+      "sourceFile": "n.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "5e0fbe31c95c6ece22078f09e22d5a41f4a23f2e962b11135bb178f998bb3419"
+    },
+    "NG": {
+      "sourceFile": "ng.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "07feb744bacbd63ffbd122e89d34a34b8d320ead64538045e83af3ecbc734960"
+    },
+    "OW": {
+      "sourceFile": "oa.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "1aa36e467ebb970ea2dbee435a529ea2e5800c7a05935b6aedcf1e5f553bff4a"
+    },
+    "OY": {
+      "sourceFile": "oi.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "af6b53a188d4641b1482e1c9fd7d3b95c984ae5d6542afc65e1e7427b4eb8023"
+    },
+    "P": {
+      "sourceFile": "p.mp3",
+      "start": 0.06,
+      "end": 0.33,
+      "sourceDemonstrations": 3,
+      "duration": 0.313469,
+      "sha256": "e3e7db7afa6abe263b30378a1cc0b04b9a1ca1c4b1d4599568eed78c2892ad5b"
+    },
+    "R": {
+      "sourceFile": "r.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "fce0dcd721fd926d4dd9be4a856e999a17b6824c670871f5a37d0ff98b2d8410"
+    },
+    "S": {
+      "sourceFile": "s.mp3",
+      "start": 0,
+      "end": 1.124875,
+      "sourceDemonstrations": 1,
+      "duration": 1.17551,
+      "sha256": "53559d2f32152f80b21eeeadf0339c36773553a587d49814065ebaf47ce63324"
+    },
+    "SH": {
+      "sourceFile": "sh.mp3",
+      "start": 0,
+      "end": 1.1425625,
+      "sourceDemonstrations": 1,
+      "duration": 1.17551,
+      "sha256": "418fcc2cbf896e564bd5c15a40733f10c9d2ee1269e40c86030a9a22fe6bd433"
+    },
+    "T": {
+      "sourceFile": "t.mp3",
+      "start": 0.06,
+      "end": 0.41000000000000003,
+      "sourceDemonstrations": 3,
+      "duration": 0.391837,
+      "sha256": "cd0d9910ece9508ff4dab1fa630f4e109100db8ecc477cf016d3d75da262ccb5"
+    },
+    "TH": {
+      "sourceFile": "th.mp3",
+      "start": 0,
+      "end": 1.03825,
+      "sourceDemonstrations": 1,
+      "duration": 1.07102,
+      "sha256": "5b59bcdee2429426160b2e1bb9284ed4313f3ef817c270f33ce080961e295f5b"
+    },
+    "UH": {
+      "sourceFile": "oo-book.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "467a3ea07342a0309558c6882184b946d90c9e601e6a231b8ce9d52ebace0a36"
+    },
+    "UW": {
+      "sourceFile": "oo.mp3",
+      "start": 0,
+      "end": 1.0,
+      "sourceDemonstrations": 1,
+      "duration": 1.044898,
+      "sha256": "a9d2323923f91a7881164bc8166cb0b0f929634e43680b96b4daaf3be243e4dc"
+    },
+    "V": {
+      "sourceFile": "v.mp3",
+      "start": 0,
+      "end": 1.32275,
+      "sourceDemonstrations": 1,
+      "duration": 1.358367,
+      "sha256": "2ce5146c5f40e426f33939bf0350446ca1b1fa1b159234539a367d1231d39c7f"
+    },
+    "W": {
+      "sourceFile": "w.mp3",
+      "start": 0.05,
+      "end": 0.32,
+      "sourceDemonstrations": 3,
+      "duration": 0.313469,
+      "sha256": "ac810979aefabe10f647f219919670c5d0ca739544c628be57cf6857a865ac46"
+    },
+    "Y": {
+      "sourceFile": "y.mp3",
+      "start": 0.05,
+      "end": 0.4,
+      "sourceDemonstrations": 3,
+      "duration": 0.391837,
+      "sha256": "e0bbb035025b7bb63dfe3e841de6164da22be41722297f02701bf74244296d27"
+    },
+    "Z": {
+      "sourceFile": "z.mp3",
+      "start": 0,
+      "end": 1.1958125,
+      "sourceDemonstrations": 1,
+      "duration": 1.227755,
+      "sha256": "66b3e39f55cd53dbe46cc779543a0f3c7df2b3f9af302d26d97dd355920e08dd"
+    },
+    "ZH": {
+      "sourceFile": "zh.mp3",
+      "start": 0,
+      "end": 1.3345625,
+      "sourceDemonstrations": 1,
+      "duration": 1.38449,
+      "sha256": "819ea36a54f767c1542f86181b9168a92afe90338cd9d32ee3d2a213c0815f28"
+    }
+  }
 }
