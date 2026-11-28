@@ -18,12 +18,34 @@ assert.equal(data.cake.segments.at(-1).ipa,'');assert.equal(data.give.segments.f
 assert.equal(data.happy.segments.at(-1).ipa, 'i');
 assert.equal(data.bird.segments.find(part => part.letters === 'ir').ipa, 'ɝː');
 assert.equal(data.boy.segments.at(-1).ipa, 'ɔɪ');
+assert.deepEqual(data.mountain.parts, ['m','ou','n','t','ain']);
+assert.equal(data.mountain.segments[2].ipa, 'n');
+assert.equal(data.mountain.segments.at(-1).ipa, 'ən');
+assert.deepEqual(data.nine.segments.map(part => part.ipa), ['n','aɪ','n','']);
+
 assert.equal(data['a.m.'].kind,'abbreviation');assert.equal(data['mr.'].segments.length,1);assert.equal(data['t-shirt'].segments[0].cue,'這裡唸字母名稱。');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8').replace('/* PHONICS_DATA */',JSON.stringify(bundle)),ctx);
 const html=vm.runInContext('phonicsHtml("river")',ctx);assert.equal((html.match(/data-part=/g)||[]).length,4);assert(html.includes('/ɪ/'));assert(html.includes('/ɚ/'));assert(html.includes('showPhonicPart(this)'));assert(!vm.runInContext('phonicsHtml("<script>")',ctx).includes('<script>'));
 const buttons=[0,1,2,3].map(i=>({dataset:{word:'river',part:String(i)},setAttribute(k,v){this[k]=v;}}));let cue={innerHTML:''};const box={querySelectorAll:()=>buttons,querySelector:()=>cue};for(const b of buttons)b.closest=()=>box;const realPhonicPlayer=ctx.playPhonicSegment;let selectedSound=null;ctx.playPhonicSegment=segment=>{selectedSound=segment};ctx.testButton=buttons[3];vm.runInContext('showPhonicPart(testButton)',ctx);assert(cue.innerHTML.includes('/ɚ/'));assert(cue.innerHTML.includes('捲舌'));assert.equal(buttons[3]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');assert.equal(selectedSound.ipa,'ɚ');
 const template = fs.readFileSync('source/index.template.html', 'utf8');
+assert(template.includes('ontoggle="expandCatalogPhonics(this)"><summary>拼讀提示</summary>'));
+for (const [word, target] of [['mountain','/ən/'],['nine','/n/']]) {
+  const card = {
+    open:false, dataset:{word}, body:'',
+    querySelector() {return this.body || null;},
+    insertAdjacentHTML(_where, html) {this.body += html;}
+  };
+  ctx.expandCatalogPhonics(card);
+  assert.equal(card.body, '');
+  card.open = true;
+  ctx.expandCatalogPhonics(card);
+  ctx.expandCatalogPhonics(card);
+  assert(card.body.includes(target));
+  assert(!card.body.includes('id="phonics-help"'), 'Catalog cards must not use the study panel ID');
+  assert.equal(card.body.match(/class="phonics-help"/g)?.length, 1);
+}
+
 const keyboardFunctions = template.slice(template.indexOf('function focusAnswer('), template.indexOf('function setKeyboardMode('));
 const answerFunctions = template.slice(template.indexOf('function showLetterHints('), template.indexOf('function rate('));
 assert(!template.includes('看提示'));
@@ -149,6 +171,15 @@ for (const word of ['car', 'heart', 'postcard']) {
   assert.equal(ctx.playingAudio, null);
 }
 assert(fs.existsSync('_site/assets/phonemes/ar.mp3'), 'missing /ɑːr/ recording');
+for (const [part, file] of [[data.mountain.segments.at(-1),'schwa-n'],[data.nine.segments[2],'n']]) {
+  ctx.playPhonicSegment(part);
+  const example = audioInstances.at(-1);
+  assert.equal(new URL(example.src).pathname, '/word-garden/assets/phonemes/'+file+'.mp3');
+  assert(fs.existsSync('_site/assets/phonemes/'+file+'.mp3'));
+  example.onended();
+  assert.equal(example.played.length, 1);
+}
+
 const beforeSilent = audioInstances.length;
 ctx.playPhonicSegment({phones:[]});
 assert.equal(audioInstances.length,beforeSilent);
@@ -224,7 +255,8 @@ async function mockGithub(path, options, account) {
 const audioBody = new Uint8Array(10000);
 audioBody.set([73, 68, 51]);
 const testSound = new Blob([audioBody], {type: 'audio/mpeg'});
-const legacyClips = Object.fromEntries([...symbols].map(ipa => [ipa, testSound]));
+const legacySymbols = [...symbols].filter(ipa => ipa !== 'ən');
+const legacyClips = Object.fromEntries(legacySymbols.map(ipa => [ipa, testSound]));
 function audioDevice(legacy) {
   const local = new Map(legacy ? [['active', legacy]] : []);
   const device = vm.createContext({
@@ -249,7 +281,8 @@ assert(Object.keys(remoteFiles[audioId]).length > 1);
 const tablet = audioDevice();
 await tablet.activatePrivatePhonics(config);
 await tablet.reconcilePrivatePhonics(remoteFiles[packFile], config);
-assert.equal(Object.keys(tablet.activeClips).length, symbols.size);
+assert.equal(Object.keys(tablet.activeClips).length, legacySymbols.length);
+assert.equal(tablet.activeClips['ən'], undefined);
 assert.deepEqual(new Uint8Array(await tablet.activeClips['ɑːr'].arrayBuffer()), audioBody);
 await tablet.reconcilePrivatePhonics(remoteFiles[packFile], config);
 assert.equal(audioDownloads, 1, 'Unchanged audio should not download again');

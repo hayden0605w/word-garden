@@ -49,6 +49,9 @@ if phoneme_manifest.exists():
                 raise ValueError('Unsafe phoneme archive path')
         archive.extractall(out)
 
+# The connected /ən/ sample is the weak ending clipped from the bundled mountain recording.
+shutil.copy2(root / 'audio-phonemes/schwa-n.mp3', out / 'assets/phonemes/schwa-n.mp3')
+
 # Small reviewed pronunciation replacements overlay the original bundled archive.
 overrides=root/'audio-overrides/manifest.json'
 if overrides.exists():

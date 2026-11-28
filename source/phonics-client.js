@@ -2,8 +2,16 @@ const PHONICS_BUNDLE=/* PHONICS_DATA */;
 const PHONICS_DATA=Object.fromEntries(Object.entries(PHONICS_BUNDLE.entries).map(([word,entry])=>{const segments=entry[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:PHONICS_BUNDLE.texts[cue],phones:phones?phones.split(' '):[]}));return [word,{segments,parts:segments.map(s=>s.letters),focus:[],phonemes:segments.flatMap(s=>s.phones),note:PHONICS_BUNDLE.texts[entry[1]],kind:entry[2]}]}));
 function spellingAid(word){const key=String(word||'').trim().toLowerCase();if(PHONICS_DATA[key])return PHONICS_DATA[key];return {parts:Array.from(String(word)),focus:[],kind:'spelling',note:'這個自訂字尚未有核對過的拆音資料。先看清楚字母順序，再跟整字錄音練習。'}}
 function highlightSpelling(part,focus){const tokens=focus.filter(Boolean).slice().sort((a,b)=>b.length-a.length);let html='',i=0;while(i<part.length){const token=tokens.find(t=>part.slice(i,i+t.length).toLowerCase()===t.toLowerCase());if(token){html+='<mark>'+esc(part.slice(i,i+token.length))+'</mark>';i+=token.length}else{html+=esc(part[i]===' '?'␣':part[i]);i++}}return html}
-function phonicsHtml(word){const aid=spellingAid(word);if(!aid.segments)return `<aside class="phonics-help" id="phonics-help"><h3>🧩 拼寫小提示</h3><div class="phonics-parts">${aid.parts.map(p=>`<span>${esc(p)}</span>`).join('')}</div><p>${zhText(aid.note)}</p></aside>`;const first=aid.segments.findIndex(s=>s.letters.trim()&&s.letters!=='-'),segment=aid.segments[first];return `<aside class="phonics-help" id="phonics-help"><div class="phonics-heading"><h3>🧩 ${aid.kind==='abbreviation'?'縮寫怎麼唸':'拆開拼讀'}</h3><button type="button" class="phonics-replay" data-word="${esc(encodeURIComponent(word))}" onclick="speak(decodeURIComponent(this.dataset.word))">🔊 再聽整字</button></div><div class="phonics-parts" aria-label="字母與聲音的對應">${aid.segments.map((part,i)=>part.letters===' '?'<i class="phonics-space" aria-label="單字間隔">／</i>':`<button type="button" class="phonics-segment ${part.ipa?'':'is-silent'}" data-word="${esc(encodeURIComponent(word))}" data-part="${i}" aria-pressed="${i===first}" onclick="showPhonicPart(this)"><b>${esc(part.letters)}</b><small>${part.ipa?'🔊 /'+esc(part.ipa)+'/':'不發音'}</small></button>`).join('')}</div><div class="phonics-cue" aria-live="polite"><strong>${esc(segment.letters)} ${segment.ipa?'/'+esc(segment.ipa)+'/':'不發音'}</strong> ${zhText(segment.cue)}</div><div class="phonics-tip">點字母或音標聽示範。</div><details class="phonics-notes"><summary>拼寫重點</summary><p>${zhText(aid.note)}</p></details></aside>`}
+function phonicsHtml(word, forStudy=false){
+  const aid=spellingAid(word), studyId=forStudy?' id="phonics-help"':'';
+  if(!aid.segments)return `<aside class="phonics-help"${studyId}><h3>🧩 拼寫小提示</h3><div class="phonics-parts">${aid.parts.map(p=>`<span>${esc(p)}</span>`).join('')}</div><p>${zhText(aid.note)}</p></aside>`;const first=aid.segments.findIndex(s=>s.letters.trim()&&s.letters!=='-'),segment=aid.segments[first];return `<aside class="phonics-help"${studyId}><div class="phonics-heading"><h3>🧩 ${aid.kind==='abbreviation'?'縮寫怎麼唸':'拆開拼讀'}</h3><button type="button" class="phonics-replay" data-word="${esc(encodeURIComponent(word))}" onclick="speak(decodeURIComponent(this.dataset.word))">🔊 再聽整字</button></div><div class="phonics-parts" aria-label="字母與聲音的對應">${aid.segments.map((part,i)=>part.letters===' '?'<i class="phonics-space" aria-label="單字間隔">／</i>':`<button type="button" class="phonics-segment ${part.ipa?'':'is-silent'}" data-word="${esc(encodeURIComponent(word))}" data-part="${i}" aria-pressed="${i===first}" onclick="showPhonicPart(this)"><b>${esc(part.letters)}</b><small>${part.ipa?'🔊 /'+esc(part.ipa)+'/':'不發音'}</small></button>`).join('')}</div><div class="phonics-cue" aria-live="polite"><strong>${esc(segment.letters)} ${segment.ipa?'/'+esc(segment.ipa)+'/':'不發音'}</strong> ${zhText(segment.cue)}</div><div class="phonics-tip">點字母或音標聽示範。</div><details class="phonics-notes"><summary>拼寫重點</summary><p>${zhText(aid.note)}</p></details></aside>`}
 function showPhonicPart(button){const aid=spellingAid(decodeURIComponent(button.dataset.word)),segment=aid.segments?.[Number(button.dataset.part)];if(!segment)return;const box=button.closest('.phonics-help');box.querySelectorAll('.phonics-segment').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));box.querySelector('.phonics-cue').innerHTML=`<strong>${esc(segment.letters)} ${segment.ipa?'/'+esc(segment.ipa)+'/':'不發音'}</strong> ${zhText(segment.cue)}`;playPhonicSegment(segment)}
+
+function expandCatalogPhonics(details) {
+  if (details.open && !details.querySelector('.phonics-help')) {
+    details.insertAdjacentHTML('beforeend', phonicsHtml(decodeURIComponent(details.dataset.word)));
+  }
+}
 
 function placePhonicsAid(){if(typeof window==='undefined')return;const aid=document.getElementById('phonics-help'),slot=document.getElementById('study-phonics-slot'),feedback=document.getElementById('feedback');if(!aid||!slot||!feedback)return;const landscape=window.matchMedia('(orientation:landscape) and (min-width:760px) and (any-pointer:coarse)').matches;const target=landscape?slot:feedback;if(aid.parentElement!==target)target.appendChild(aid)}
 if(typeof window!=='undefined')window.addEventListener('resize',placePhonicsAid);
@@ -42,7 +50,10 @@ function parsePrivatePhonicsPack(text) {
     aid.segments.filter(segment => segment.ipa).map(segment => segment.ipa)));
   const clips = {};
   for (const ipa of sounds) {
-    const encoded = Object.hasOwn(pack.clips, ipa) && pack.clips[ipa];
+    const hasClip = Object.hasOwn(pack.clips, ipa);
+    // Packs generated before the connected /ən/ sample can still supply all their original sounds.
+    if (!hasClip && ipa === 'ən') continue;
+    const encoded = hasClip && pack.clips[ipa];
     if (typeof encoded !== 'string' || encoded.length > 320000) {
       throw new Error('這份音檔包缺少拼讀音檔或格式不正確。');
     }
@@ -119,6 +130,11 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   }, {once: true});
 }
 
+const connectedPhonicFiles = new Map([
+  ['aa r', 'ar'],
+  ['ax n', 'schwa-n']
+]);
+
 function playPhonicSegment(segment) {
   stopPronunciation();
   if (!segment.phones.length) {
@@ -129,7 +145,8 @@ function playPhonicSegment(segment) {
   const soundCodes = segment.phones.map(phone =>
     phone === 'AH0' ? 'ax' : phone.replace(/[012]/g, '').toLowerCase()
   );
-  const fileCodes = soundCodes.join(' ') === 'aa r' ? ['ar'] : soundCodes;
+  const connectedFile = connectedPhonicFiles.get(soundCodes.join(' '));
+  const fileCodes = connectedFile ? [connectedFile] : soundCodes;
   const privateClip = privatePhonicsUrls.get(segment.ipa);
   const clips = privateClip ? [privateClip] : fileCodes.map(code =>
     new URL('assets/phonemes/' + code + '.mp3?v=ar-l-v5-20261128', document.baseURI).href
