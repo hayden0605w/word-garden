@@ -1,0 +1,30 @@
+{
+  "description": "Source recording excerpts chosen from waveform and spectrogram boundaries to remove vowel contexts and repeated demonstrations. Times are seconds in the original Commons recordings; attribution is in assets/phonemes/sources.json.",
+  "clips": {
+    "B": [0.205, 0.265],
+    "CH": [0.215, 0.335],
+    "D": [0.210, 0.270],
+    "DH": [0.255, 0.410],
+    "F": [0.080, 0.220],
+    "G": [0.215, 0.280],
+    "HH": [0.240, 0.455],
+    "JH": [0.060, 0.125],
+    "K": [0.200, 0.255],
+    "L": [0.260, 0.450],
+    "M": [0.230, 0.365],
+    "N": [0.280, 0.440],
+    "NG": [0.220, 0.365],
+    "P": [0.000, 0.050],
+    "R": [0.315, 0.445],
+    "S": [0.270, 0.430],
+    "SH": [0.230, 0.445],
+    "T": [0.215, 0.265],
+    "TH": [0.085, 0.240],
+    "V": [0.275, 0.455],
+    "W": [0.040, 0.145],
+    "Y": [0.250, 0.375],
+    "Z": [0.250, 0.390],
+    "ZH": [0.340, 0.550]
+  },
+  "processing": "Preserve pitch and speed. Normalize excerpt peaks to -3.7 dBFS, add 3 ms edge fades, 60 ms lead silence and 120 ms tail silence. Do not loop or repeat."
+}
