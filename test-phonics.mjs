@@ -2,7 +2,7 @@ import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:asser
 import {webcrypto} from 'node:crypto';
 import {bytesToBase64, seal, unseal} from './source/gist-core.mjs';
 const bundle=JSON.parse(fs.readFileSync('source/phonics-data.json','utf8'));
-const data=Object.fromEntries(Object.entries(bundle.entries).map(([w,e])=>{const segments=e[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:bundle.texts[cue],phones:phones?phones.split(' '):[]}));return [w,{segments,parts:segments.map(s=>s.letters),phonemes:segments.flatMap(s=>s.phones),note:bundle.texts[e[1]],kind:e[2]}]}));
+const data=Object.fromEntries(Object.entries(bundle.entries).map(([w,e])=>{const segments=e[0].map(([letters,ipa,cue,phones,sample])=>({letters,ipa,cue:bundle.texts[cue],phones:phones?phones.split(' '):[],sample}));return [w,{segments,parts:segments.map(s=>s.letters),phonemes:segments.flatMap(s=>s.phones),note:bundle.texts[e[1]],kind:e[2]}]}));
 const catalog=JSON.parse(fs.readFileSync('_site/assets/catalog.json','utf8'));
 for(const card of catalog.words)assert(data[card.word.toLowerCase()],card.word);
 const reference=JSON.parse(fs.readFileSync('source/phonics-reference.json','utf8'));for(const [word,aid] of Object.entries(data))assert.deepEqual(aid.phonemes,reference.phonemes[word],word);
@@ -171,7 +171,15 @@ for (const word of ['car', 'heart', 'postcard']) {
   assert.equal(ctx.playingAudio, null);
 }
 assert(fs.existsSync('_site/assets/phonemes/ar.mp3'), 'missing /ɑːr/ recording');
-for (const [part, file] of [[data.mountain.segments.at(-1),'schwa-n'],[data.nine.segments[2],'n']]) {
+const nasalExamples = [
+  [data.mountain.segments[2], 'mountain-first-n'],
+  [data.nine.segments[2], 'nine-last-n']
+];
+for (const [part, file] of [
+  ...nasalExamples,
+  [data.mountain.segments.at(-1), 'schwa-n'],
+  [data.nine.segments[0], 'n']
+]) {
   ctx.playPhonicSegment(part);
   const example = audioInstances.at(-1);
   assert.equal(new URL(example.src).pathname, '/word-garden/assets/phonemes/'+file+'.mp3');
@@ -213,6 +221,16 @@ assert(privatePlayback.src.startsWith('blob:'));
 privatePlayback.onended();
 assert.equal(privatePlayback.played.length, 1);
 assert.equal(ctx.playingAudio, null);
+for (const [part,file] of nasalExamples) {
+  assert.equal(part.ipa, 'n');
+  ctx.playPhonicSegment(part);
+  const contextualExample = audioInstances.at(-1);
+  assert.equal(new URL(contextualExample.src).pathname, '/word-garden/assets/phonemes/'+file+'.mp3');
+  contextualExample.onended();
+}
+ctx.playPhonicSegment(data.nine.segments[0]);
+assert(audioInstances.at(-1).src.startsWith('blob:'), 'Initial n still uses the personal recording');
+audioInstances.at(-1).onended();
 ctx.setPrivatePhonicsPack();
 ctx.playPhonicSegment(data.river.segments[0]);
 assert(new URL(audioInstances.at(-1).src).pathname.endsWith('/r.mp3'));

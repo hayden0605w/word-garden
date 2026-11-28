@@ -1,5 +1,5 @@
 const PHONICS_BUNDLE=/* PHONICS_DATA */;
-const PHONICS_DATA=Object.fromEntries(Object.entries(PHONICS_BUNDLE.entries).map(([word,entry])=>{const segments=entry[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:PHONICS_BUNDLE.texts[cue],phones:phones?phones.split(' '):[]}));return [word,{segments,parts:segments.map(s=>s.letters),focus:[],phonemes:segments.flatMap(s=>s.phones),note:PHONICS_BUNDLE.texts[entry[1]],kind:entry[2]}]}));
+const PHONICS_DATA=Object.fromEntries(Object.entries(PHONICS_BUNDLE.entries).map(([word,entry])=>{const segments=entry[0].map(([letters,ipa,cue,phones,sample])=>({letters,ipa,cue:PHONICS_BUNDLE.texts[cue],phones:phones?phones.split(' '):[],sample}));return [word,{segments,parts:segments.map(s=>s.letters),focus:[],phonemes:segments.flatMap(s=>s.phones),note:PHONICS_BUNDLE.texts[entry[1]],kind:entry[2]}]}));
 function spellingAid(word){const key=String(word||'').trim().toLowerCase();if(PHONICS_DATA[key])return PHONICS_DATA[key];return {parts:Array.from(String(word)),focus:[],kind:'spelling',note:'這個自訂字尚未有核對過的拆音資料。先看清楚字母順序，再跟整字錄音練習。'}}
 function highlightSpelling(part,focus){const tokens=focus.filter(Boolean).slice().sort((a,b)=>b.length-a.length);let html='',i=0;while(i<part.length){const token=tokens.find(t=>part.slice(i,i+t.length).toLowerCase()===t.toLowerCase());if(token){html+='<mark>'+esc(part.slice(i,i+token.length))+'</mark>';i+=token.length}else{html+=esc(part[i]===' '?'␣':part[i]);i++}}return html}
 function phonicsHtml(word, forStudy=false){
@@ -145,9 +145,10 @@ function playPhonicSegment(segment) {
   const soundCodes = segment.phones.map(phone =>
     phone === 'AH0' ? 'ax' : phone.replace(/[012]/g, '').toLowerCase()
   );
-  const connectedFile = connectedPhonicFiles.get(soundCodes.join(' '));
+  const connectedFile = segment.sample ?? connectedPhonicFiles.get(soundCodes.join(' '));
   const fileCodes = connectedFile ? [connectedFile] : soundCodes;
-  const privateClip = privatePhonicsUrls.get(segment.ipa);
+  // A word-specific recording demonstrates how the surrounding sounds connect.
+  const privateClip = segment.sample ? null : privatePhonicsUrls.get(segment.ipa);
   const clips = privateClip ? [privateClip] : fileCodes.map(code =>
     new URL('assets/phonemes/' + code + '.mp3?v=ar-l-v5-20261128', document.baseURI).href
   );
