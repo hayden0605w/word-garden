@@ -4,7 +4,7 @@ import {bytesToBase64, seal, unseal} from './source/gist-core.mjs';
 const bundle=JSON.parse(fs.readFileSync('source/phonics-data.json','utf8'));
 const data=Object.fromEntries(Object.entries(bundle.entries).map(([w,e])=>{const segments=e[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:bundle.texts[cue],phones:phones?phones.split(' '):[]}));return [w,{segments,parts:segments.map(s=>s.letters),phonemes:segments.flatMap(s=>s.phones),note:bundle.texts[e[1]],kind:e[2]}]}));
 const catalog=JSON.parse(fs.readFileSync('_site/assets/catalog.json','utf8'));
-for(const card of catalog.words)assert(data[card.word.toLowerCase()],card.word);
+for(const card of catalog.words.filter(card=>!card.expanded))assert(data[card.word.toLowerCase()],card.word);
 const reference=JSON.parse(fs.readFileSync('source/phonics-reference.json','utf8'));for(const [word,aid] of Object.entries(data))assert.deepEqual(aid.phonemes,reference.phonemes[word],word);
 for(const [word,aid] of Object.entries(data)){
  assert.equal(aid.parts.join('').toLowerCase(),word,word);assert(aid.note.trim(),word);assert(aid.segments?.length,word);
@@ -28,6 +28,8 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8').replace('/* PHONICS_DATA */',JSON.stringify(bundle)),ctx);
 const html=vm.runInContext('phonicsHtml("river")',ctx);assert.equal((html.match(/data-part=/g)||[]).length,4);assert(html.includes('/ɪ/'));assert(html.includes('/ɚ/'));assert(html.includes('showPhonicPart(this)'));assert(!vm.runInContext('phonicsHtml("<script>")',ctx).includes('<script>'));
 const buttons=[0,1,2,3].map(i=>({dataset:{word:'river',part:String(i)},setAttribute(k,v){this[k]=v;}}));let cue={innerHTML:''};const box={querySelectorAll:()=>buttons,querySelector:()=>cue};for(const b of buttons)b.closest=()=>box;const realPhonicPlayer=ctx.playPhonicSegment;let selectedSound=null;ctx.playPhonicSegment=segment=>{selectedSound=segment};ctx.testButton=buttons[3];vm.runInContext('showPhonicPart(testButton)',ctx);assert(cue.innerHTML.includes('/ɚ/'));assert(cue.innerHTML.includes('捲舌'));assert.equal(buttons[3]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');assert.equal(selectedSound.ipa,'ɚ');
+assert(vm.runInContext('phonicsHtml("constructor")',ctx).includes('拼寫小提示'));
+assert(vm.runInContext('phonicsHtml("sustainable")',ctx).includes('拼寫小提示'));
 const template = fs.readFileSync('source/index.template.html', 'utf8');
 assert(template.includes('ontoggle="expandCatalogPhonics(this)"><summary>拼讀提示</summary>'));
 for (const [word, target] of [['mountain','/ən/'],['nine','/n/']]) {

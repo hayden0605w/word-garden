@@ -1,0 +1,19 @@
+Word Garden built-in vocabulary expansion
+
+Headwords selected by Word Garden from:
+- Browne, C., Culligan, B., and Phillips, J. New General Service List 1.2 (2023).
+  https://www.newgeneralservicelist.com/new-general-service-list
+- Browne, C., and Culligan, B. New General Service List – Graded Reader 1.0 (2024).
+  https://www.newgeneralservicelist.com/ngsl-graded-reader
+
+The selection retains the core list alongside the site's existing vocabulary,
+fills the remaining catalog using the Graded Reader ranking, removes overlap,
+and adapts headwords to searchable card entries. Accent-bearing variants can
+be kept as search aliases. This expanded vocabulary data is available under
+Creative Commons Attribution-ShareAlike 4.0 International:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Traditional Chinese headword glosses are adapted from ECDICT (skywind3000),
+using abridged senses and OpenCC conversion to Taiwan Traditional Chinese.
+ECDICT is MIT-licensed; its copyright notice and license are in ECDICT-LICENSE.txt.
+https://github.com/skywind3000/ECDICT

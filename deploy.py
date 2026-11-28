@@ -1,5 +1,5 @@
 from pathlib import Path
-import hashlib,io,json,zipfile,shutil
+import csv,hashlib,io,json,re,zipfile,shutil
 root=Path(__file__).parent
 out=root/'_site'
 out.mkdir(exist_ok=True)
@@ -81,6 +81,42 @@ if review_path.exists():
         word['zh']=entry['zh']
         if entry['symbol']=='@spatial':word['category']='方位與位置'
     catalog['reviewedCount']=len(review)
+
+    expansion = root / 'source/catalog-expansion.tsv'
+    pronunciations = json.loads((out/'assets/pronunciations.json').read_text(encoding='utf-8'))
+    groups = {'common': '常用詞擴充', 'reading': '閱讀詞擴充'}
+    known = {card['word'].casefold() for card in catalog['words']}
+    with expansion.open(encoding='utf-8', newline='') as stream:
+        for row in csv.DictReader(stream, delimiter='\t'):
+            word, meaning = row['word'], row['zh']
+            key = word.casefold()
+            if key in known or not re.fullmatch(r"[A-Za-z][A-Za-z .'-]{0,59}", word):
+                raise ValueError('Invalid or duplicate expansion headword: ' + word)
+            if not meaning.strip() or len(meaning)>100 or row['group'] not in groups:
+                raise ValueError('Invalid expansion metadata: ' + word)
+            known.add(key)
+            audio = pronunciations.get(key)
+            catalog['words'].append({
+                'id': 'common-' + hashlib.sha256(key.encode()).hexdigest()[:20],
+                'word': word,
+                'zh': meaning,
+                'category': groups[row['group']],
+                'emoji': '📘',
+                'aliases': [row['alias']] if row['alias'] else [],
+                'expanded': True,
+                'audioReady': bool(audio),
+                'audioMode': 'composite' if audio and audio.get('composite') else 'recording' if audio else 'speech',
+                'audioNote': audio.get('note', '') if audio else '',
+            })
+    catalog['words'].sort(key=lambda card: card['word'].casefold())
+    catalog['expandedCount'] = len(catalog['words']) - catalog['reviewedCount']
+    catalog['readyCount'] = sum(card['audioReady'] for card in catalog['words'])
+    shutil.copy2(root/'source/catalog-expansion-LICENSE.txt', out/'assets/catalog-expansion-LICENSE.txt')
+    sources = out/'sources.html'
+    page = sources.read_text(encoding='utf-8')
+    sources.write_text(page.replace('</body>', '<section><h2>擴充常用字庫</h2>'
+        '<p><a href="assets/catalog-expansion-LICENSE.txt">詞彙與中文釋義的來源及授權</a></p>'
+        '</section></body>', 1), encoding='utf-8')
     catalog_path.write_text(json.dumps(catalog,ensure_ascii=False,separators=(',',':')))
 shutil.copytree(root/'vendor',out/'vendor',dirs_exist_ok=True)
 (out/'.nojekyll').touch()

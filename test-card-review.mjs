@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
-const catalog=JSON.parse(fs.readFileSync('_site/assets/catalog.json','utf8')).words;
+const expandedCatalog=JSON.parse(fs.readFileSync('_site/assets/catalog.json','utf8'));
+const catalog=expandedCatalog.words.filter(card=>!card.expanded);
+const expansion=expandedCatalog.words.filter(card=>card.expanded);
+assert.equal(expandedCatalog.reviewedCount,catalog.length);
+assert.equal(expandedCatalog.expandedCount,expansion.length);
+assert(expandedCatalog.words.length>=5000);
+assert.equal(new Set(expandedCatalog.words.map(card=>card.id)).size,expandedCatalog.words.length);
+const existingWords=new Set(catalog.map(card=>card.word.toLowerCase()));
+for (const row of expansion) {
+  const key=row.word.toLowerCase();
+  assert(!existingWords.has(key), 'Duplicated expansion entry: '+row.word);
+  existingWords.add(key);
+  assert.match(row.word,/^[A-Za-z][A-Za-z .'-]{0,59}$/);
+  assert(row.zh.trim()&&row.zh.length<=100,row.word);
+  assert(['常用詞擴充','閱讀詞擴充'].includes(row.category),row.word);
+}
+assert(expansion.some(card=>card.word==='abandon'&&card.zh.includes('放棄')));
+assert(expansion.some(card=>card.word==='sustainable'&&card.zh.includes('永續')));
+assert(catalog.some(card=>card.word==='May')&&catalog.some(card=>card.word==='may'));
 const review=JSON.parse(fs.readFileSync('source/card-review.json','utf8'));
 const template=fs.readFileSync('source/index.template.html','utf8');
 const visuals=fs.readFileSync('source/card-visuals.js','utf8').replace('/* CARD_REVIEW_DATA */',JSON.stringify(review));

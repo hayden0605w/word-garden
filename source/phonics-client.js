@@ -1,6 +1,6 @@
 const PHONICS_BUNDLE=/* PHONICS_DATA */;
 const PHONICS_DATA=Object.fromEntries(Object.entries(PHONICS_BUNDLE.entries).map(([word,entry])=>{const segments=entry[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:PHONICS_BUNDLE.texts[cue],phones:phones?phones.split(' '):[]}));return [word,{segments,parts:segments.map(s=>s.letters),focus:[],phonemes:segments.flatMap(s=>s.phones),note:PHONICS_BUNDLE.texts[entry[1]],kind:entry[2]}]}));
-function spellingAid(word){const key=String(word||'').trim().toLowerCase();if(PHONICS_DATA[key])return PHONICS_DATA[key];return {parts:Array.from(String(word)),focus:[],kind:'spelling',note:'這個自訂字尚未有核對過的拆音資料。先看清楚字母順序，再跟整字錄音練習。'}}
+function spellingAid(word){const key=String(word||'').trim().toLowerCase();if(Object.hasOwn(PHONICS_DATA,key))return PHONICS_DATA[key];return {parts:Array.from(String(word)),focus:[],kind:'spelling',note:'這個字目前提供拼寫順序。先看清楚字母，再跟著整字發音練習。'}}
 function highlightSpelling(part,focus){const tokens=focus.filter(Boolean).slice().sort((a,b)=>b.length-a.length);let html='',i=0;while(i<part.length){const token=tokens.find(t=>part.slice(i,i+t.length).toLowerCase()===t.toLowerCase());if(token){html+='<mark>'+esc(part.slice(i,i+token.length))+'</mark>';i+=token.length}else{html+=esc(part[i]===' '?'␣':part[i]);i++}}return html}
 function phonicsHtml(word, forStudy=false){
   const aid=spellingAid(word), studyId=forStudy?' id="phonics-help"':'';
