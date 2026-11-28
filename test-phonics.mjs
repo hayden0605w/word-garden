@@ -70,6 +70,17 @@ combined.onended();
 assert(combined.src.split('?')[0].endsWith('/uw.mp3'));
 combined.onended();
 assert.equal(ctx.playingAudio,null);
+for (const word of ['car', 'heart', 'postcard']) {
+  const segment = data[word].segments.find(part => part.ipa === 'ɑɹ');
+  assert(segment, word + ' should contain /ɑɹ/');
+  ctx.playPhonicSegment(segment);
+  const rhoticVowel = audioInstances.at(-1);
+  assert.equal(new URL(rhoticVowel.src).pathname, '/word-garden/assets/phonemes/ar.mp3');
+  rhoticVowel.onended();
+  assert.equal(rhoticVowel.played.length, 1, word + ' should not play a separate /ɹ/');
+  assert.equal(ctx.playingAudio, null);
+}
+assert(fs.existsSync('_site/assets/phonemes/ar.mp3'), 'missing /ɑɹ/ recording');
 const beforeSilent = audioInstances.length;
 ctx.playPhonicSegment({phones:[]});
 assert.equal(audioInstances.length,beforeSilent);

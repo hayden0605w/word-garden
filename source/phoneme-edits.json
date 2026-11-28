@@ -1,5 +1,5 @@
 {
-  "description": "31 Phonicademy teaching sounds, 8 complete Commons vowel recordings, and the restored Commons /ɹ/ excerpt. Short vowels retain their original natural duration; no uniform duration, pitch or speed changes.",
+  "description": "31 Phonicademy teaching sounds, 8 original Commons vowels, a Commons /ɹ/ excerpt, and a Freesound /l/ excerpt. Includes a continuous /ɑɹ/ demonstration.",
   "source": "https://phonicademy.com/phonemes",
   "license": "https://phonicademy.com/audio-license",
   "clips": {
@@ -114,14 +114,6 @@
       "sourceDemonstrations": 3,
       "duration": 0.391837,
       "sha256": "0e4d12947e8db198a8fc587912ccca4d9486dea08dd634da639a67d8f89bca8c"
-    },
-    "L": {
-      "sourceFile": "l.mp3",
-      "start": 0,
-      "end": 0.61,
-      "sourceDemonstrations": 1,
-      "duration": 0.653061,
-      "sha256": "ded2c42da754336ef30ea27020b4f3bb316d23edf76736bbbce2318ae554dd5f"
     },
     "M": {
       "sourceFile": "m.mp3",
@@ -250,6 +242,10 @@
       "sourceDemonstrations": 1,
       "duration": 1.38449,
       "sha256": "819ea36a54f767c1542f86181b9168a92afe90338cd9d32ee3d2a213c0815f28"
+    },
+    "AR": {
+      "sourceFile": "ar.mp3",
+      "sha256": "d5d9e9e4e3856b2264e6f4daf07b2fea03777bbb3c12d13a0db2840d53227c6d"
     }
   },
   "restoredShortVowels": {
@@ -338,5 +334,12 @@
     "start": 0.315,
     "end": 0.445,
     "sha256": "af22eee84f9cc95def48bc732b1bdfd7760ef26caf9b0e462e251b4171c0569e"
+  },
+  "lOverride": {
+    "ipa": "l",
+    "source": "https://freesound.org/people/ipapronunciations/sounds/640383/",
+    "start": 0.09,
+    "end": 0.333,
+    "sha256": "60c7381a70c99a37b048eab376638d9642e0ff57c772ee0b1d64c9a06cad0e28"
   }
 }
