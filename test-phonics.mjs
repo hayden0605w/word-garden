@@ -99,3 +99,25 @@ for (const code of codes) {
   assert(fs.existsSync('_site/assets/phonemes/'+code+'.mp3'), 'missing phoneme audio '+code);
 }
 console.log('PASS: segment audio, rapid click cancellation, weak vowels, multiple sounds, silence, errors and all phoneme assets');
+
+// A complete local pack takes priority. Its connected clips play exactly once.
+Object.assign(ctx, {Blob, atob});
+const symbols = new Set(Object.values(data).flatMap(entry => entry.segments.map(part => part.ipa)).filter(Boolean));
+const mp3 = fs.readFileSync('_site/assets/phonemes/ar.mp3').toString('base64');
+const privatePack = {format: 'wordgarden-private-ipa-v1',
+  clips: Object.fromEntries([...symbols].map(ipa => [ipa, mp3]))};
+assert.throws(() => ctx.parsePrivatePhonicsPack('{"format":"wordgarden-private-ipa-v1","clips":{}}'), /缺少/);
+const blobs = ctx.parsePrivatePhonicsPack(JSON.stringify(privatePack));
+assert.equal(Object.keys(blobs).length, symbols.size);
+assert.equal(blobs['ɑːr'].type, 'audio/mpeg');
+ctx.setPrivatePhonicsPack(blobs);
+ctx.playPhonicSegment(data.car.segments.find(part => part.ipa === 'ɑːr'));
+const privatePlayback = audioInstances.at(-1);
+assert(privatePlayback.src.startsWith('blob:'));
+privatePlayback.onended();
+assert.equal(privatePlayback.played.length, 1);
+assert.equal(ctx.playingAudio, null);
+ctx.setPrivatePhonicsPack();
+ctx.playPhonicSegment(data.river.segments[0]);
+assert(new URL(audioInstances.at(-1).src).pathname.endsWith('/r.mp3'));
+console.log('PASS: complete personal IPA pack validation, playback priority, single-clip playback and built-in fallback');

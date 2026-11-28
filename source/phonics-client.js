@@ -9,6 +9,127 @@ function showPhonics(button){if(!checked||!current||document.getElementById('pho
 function placePhonicsAid(){if(typeof window==='undefined')return;const aid=document.getElementById('phonics-help'),slot=document.getElementById('study-phonics-slot'),feedback=document.getElementById('feedback');if(!aid||!slot||!feedback)return;const landscape=window.matchMedia('(orientation:landscape) and (min-width:760px) and (any-pointer:coarse)').matches;const target=landscape?slot:feedback;if(aid.parentElement!==target)target.appendChild(aid)}
 if(typeof window!=='undefined')window.addEventListener('resize',placePhonicsAid);
 
+let privatePhonicsUrls = new Map();
+
+function privatePhonicsStorage(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('wordgarden-private-phonics', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('packs');
+    open.onblocked = () => reject(new Error('請關閉其他單字小花園分頁後再試。'));
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const transaction = db.transaction('packs', mode);
+      const request = action(transaction.objectStore('packs'));
+      transaction.oncomplete = () => {
+        db.close();
+        resolve(request.result);
+      };
+      transaction.onabort = () => {
+        db.close();
+        reject(transaction.error);
+      };
+    };
+  });
+}
+
+function parsePrivatePhonicsPack(text) {
+  const pack = JSON.parse(text);
+  if (pack?.format !== 'wordgarden-private-ipa-v1' || !pack.clips ||
+      typeof pack.clips !== 'object' || Array.isArray(pack.clips)) {
+    throw new Error('請選擇單字小花園的個人 IPA 音檔包。');
+  }
+  const sounds = new Set(Object.values(PHONICS_DATA).flatMap(aid =>
+    aid.segments.filter(segment => segment.ipa).map(segment => segment.ipa)));
+  const clips = {};
+  for (const ipa of sounds) {
+    const encoded = Object.hasOwn(pack.clips, ipa) && pack.clips[ipa];
+    if (typeof encoded !== 'string' || encoded.length > 320000) {
+      throw new Error('這份音檔包缺少拼讀音檔或格式不正確。');
+    }
+    const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+    const hasId3 = bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51;
+    const hasMp3Frame = bytes[0] === 255 && (bytes[1] & 224) === 224;
+    if (bytes.length < 256 || (!hasId3 && !hasMp3Frame)) {
+      throw new Error('這份音檔包含有無法辨識的 MP3。');
+    }
+    clips[ipa] = new Blob([bytes], {type: 'audio/mpeg'});
+  }
+  return clips;
+}
+
+function setPrivatePhonicsPack(clips) {
+  for (const url of privatePhonicsUrls.values()) URL.revokeObjectURL(url);
+  privatePhonicsUrls = new Map(Object.entries(clips ?? {}).map(([ipa, sound]) =>
+    [ipa, URL.createObjectURL(sound)]));
+}
+
+function updatePrivatePhonicsStatus(message) {
+  document.getElementById('private-phonics-status').textContent = message ??
+    (privatePhonicsUrls.size ? '目前使用個人拼讀音檔。' : '目前使用網站內建的拼讀音檔。');
+  document.getElementById('private-phonics-remove').hidden = !privatePhonicsUrls.size;
+}
+
+function showPrivatePhonicsSettings() {
+  const dialog = document.getElementById('private-phonics-settings');
+  if (!dialog.open) dialog.showModal();
+}
+
+async function importPrivatePhonics(file) {
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) throw new Error('音檔包太大，請選擇個人 IPA 的 JSON 檔。');
+  const clips = parsePrivatePhonicsPack(await file.text());
+  await privatePhonicsStorage('readwrite', store => store.put(clips, 'active'));
+  stopPronunciation();
+  setPrivatePhonicsPack(clips);
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', async () => {
+    const input = document.getElementById('private-phonics-file');
+    const remove = document.getElementById('private-phonics-remove');
+    if (!input || !remove) return;
+    input.disabled = true;
+    try {
+      setPrivatePhonicsPack(await privatePhonicsStorage('readonly', store => store.get('active')));
+      updatePrivatePhonicsStatus();
+      input.disabled = false;
+    } catch {
+      updatePrivatePhonicsStatus('目前無法讀取這個瀏覽器的音檔儲存空間。');
+    }
+    if (new URL(document.URL).searchParams.get('audio') === 'import') showPrivatePhonicsSettings();
+    input.addEventListener('change', async () => {
+      input.disabled = true;
+      remove.disabled = true;
+      try {
+        await importPrivatePhonics(input.files[0]);
+        updatePrivatePhonicsStatus();
+      } catch (error) {
+        updatePrivatePhonicsStatus(error.message || '無法儲存音檔包，請再試一次。');
+      } finally {
+        input.value = '';
+        input.disabled = false;
+        remove.disabled = false;
+      }
+    });
+    remove.addEventListener('click', async () => {
+      input.disabled = true;
+      remove.disabled = true;
+      try {
+        await privatePhonicsStorage('readwrite', store => store.delete('active'));
+        stopPronunciation();
+        setPrivatePhonicsPack();
+        updatePrivatePhonicsStatus();
+      } catch {
+        updatePrivatePhonicsStatus('無法移除個人音檔，請再試一次。');
+      } finally {
+        input.disabled = false;
+        remove.disabled = false;
+      }
+    });
+  }, {once: true});
+}
+
 function playPhonicSegment(segment) {
   stopPronunciation();
   if (!segment.phones.length) {
@@ -20,7 +141,8 @@ function playPhonicSegment(segment) {
     phone === 'AH0' ? 'ax' : phone.replace(/[012]/g, '').toLowerCase()
   );
   const fileCodes = soundCodes.join(' ') === 'aa r' ? ['ar'] : soundCodes;
-  const clips = fileCodes.map(code =>
+  const privateClip = privatePhonicsUrls.get(segment.ipa);
+  const clips = privateClip ? [privateClip] : fileCodes.map(code =>
     new URL('assets/phonemes/' + code + '.mp3?v=ar-l-v5-20261128', document.baseURI).href
   );
   const audio = new Audio();
