@@ -23,9 +23,72 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8').replace('/* PHONICS_DATA */',JSON.stringify(bundle)),ctx);
 const html=vm.runInContext('phonicsHtml("river")',ctx);assert.equal((html.match(/data-part=/g)||[]).length,4);assert(html.includes('/ɪ/'));assert(html.includes('/ɚ/'));assert(html.includes('showPhonicPart(this)'));assert(!vm.runInContext('phonicsHtml("<script>")',ctx).includes('<script>'));
 const buttons=[0,1,2,3].map(i=>({dataset:{word:'river',part:String(i)},setAttribute(k,v){this[k]=v;}}));let cue={innerHTML:''};const box={querySelectorAll:()=>buttons,querySelector:()=>cue};for(const b of buttons)b.closest=()=>box;const realPhonicPlayer=ctx.playPhonicSegment;let selectedSound=null;ctx.playPhonicSegment=segment=>{selectedSound=segment};ctx.testButton=buttons[3];vm.runInContext('showPhonicPart(testButton)',ctx);assert(cue.innerHTML.includes('/ɚ/'));assert(cue.innerHTML.includes('捲舌'));assert.equal(buttons[3]['aria-pressed'],'true');assert.equal(buttons[0]['aria-pressed'],'false');assert.equal(selectedSound.ipa,'ɚ');
-const template=fs.readFileSync('source/index.template.html','utf8'),check=template.slice(template.indexOf('function check(){'),template.indexOf('function rate('));
-for(const answer of ['blue','wrong']){let plays=0;const nodes=Object.fromEntries(['answer','letters','keyboard-mode','feedback','actions'].map(id=>[id,{value:answer,innerHTML:'',insertAdjacentHTML(where,html){this.innerHTML+=html}}]));Object.assign(ctx,{checked:false,revealed:false,current:{word:'blue',zh:'藍色'},cardMeaning:c=>c.zh,speak(){plays++},document:{getElementById:id=>nodes[id],querySelectorAll:()=>[]}});vm.runInContext(check,ctx);vm.runInContext('check();check()',ctx);assert.equal((nodes.feedback.innerHTML.match(/id="phonics-help"/g)||[]).length,1);assert(!nodes.actions.innerHTML.includes('看拼讀提示'));assert.equal(plays,1)}
-console.log('PASS: 1211 catalog entries; '+Object.keys(data).length+' complete sound hints; segments, exceptions, abbreviations, interactive cues, safe fallback and wrong-answer flow');
+const template = fs.readFileSync('source/index.template.html', 'utf8');
+const keyboardFunctions = template.slice(template.indexOf('function focusAnswer('), template.indexOf('function setKeyboardMode('));
+const answerFunctions = template.slice(template.indexOf('function showLetterHints('), template.indexOf('function rate('));
+assert(!template.includes('看提示'));
+vm.runInContext(keyboardFunctions + answerFunctions, ctx);
+
+for (const [answers, continueAction] of [
+  [['blue'], 'rate(2)">我記住了！'],
+  [['blu', 'blue'], 'rate(1)">提示後想起來了'],
+  [['blu', 'blou'], 'rate(0)">等一下再練一次']
+]) {
+  let plays = 0;
+  const nodes = Object.fromEntries(['answer','garden-keyboard','keyboard-mode','feedback','actions'].map(id => [id, {
+    innerHTML: '',
+    insertAdjacentHTML(where, html) { this.innerHTML += html; }
+  }]));
+  Object.assign(nodes.answer, {value: '', disabled: false, focus() { this.focused = true; }});
+  nodes['garden-keyboard'].hidden = true;
+  const keys = [...'ableu'].map(key => ({
+    dataset: {key},
+    classList: {toggle(name, active) { this[name] = active; }},
+    setAttribute() {},
+    removeAttribute() {},
+    disabled: false
+  }));
+  Object.assign(ctx, {
+    checked: false, usedLetterHint: false, current: {word:'blue', zh:'藍色'},
+    cardMeaning: card => card.zh,
+    speak() { plays++; },
+    document: {getElementById: id => nodes[id], querySelectorAll: () => keys}
+  });
+
+  nodes.answer.value = ' ';
+  ctx.check();
+  assert.equal(ctx.usedLetterHint, false);
+  assert.equal(ctx.checked, false);
+  nodes.answer.value = answers[0];
+  ctx.check();
+  if (answers.length === 2) {
+    assert.equal(ctx.usedLetterHint, true);
+    assert.equal(ctx.checked, false);
+    assert.equal(nodes.answer.disabled, false);
+    assert.equal(nodes.answer.value, '');
+    assert(nodes.answer.focused);
+    assert.equal(nodes['garden-keyboard'].hidden, false);
+    assert.equal(keys.filter(key => key.classList['hint-key']).map(key => key.dataset.key).join(''), 'bleu');
+    assert(keys.every(key => !key.disabled));
+    assert.match(nodes.feedback.innerHTML, /再試一次/);
+    assert(!nodes.feedback.innerHTML.includes('answer-word'));
+    assert(!nodes.feedback.innerHTML.includes('phonics-help'));
+    assert.equal(plays, 0);
+    ctx.enterGardenKey('enter');
+    assert.equal(ctx.checked, false);
+    nodes.answer.value = answers[1];
+    ctx.enterGardenKey('enter');
+  }
+
+  ctx.check();
+  assert.equal(ctx.checked, true);
+  assert.equal(nodes.answer.disabled, true);
+  assert.equal((nodes.feedback.innerHTML.match(/id="phonics-help"/g)||[]).length,1);
+  assert.match(nodes.feedback.innerHTML, />blue</);
+  assert(nodes.actions.innerHTML.includes(continueAction));
+  assert.equal(plays, 1);
+}
+console.log('PASS: 1211 catalog entries; '+Object.keys(data).length+' complete sound hints; segments, exceptions, abbreviations, interactive cues, safe fallback and retry flow');
 
 const audioInstances = [];
 const playbackTimers = new Map();
