@@ -1,11 +1,37 @@
 import assert from 'node:assert/strict';
-import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants} from './source/garden-core.mjs';
+import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition} from './source/garden-core.mjs';
 import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
 const date='2026-11-01';const base={cards:[{id:'card1',word:'river',zh:'河流',reps:0,due:0,interval:0}],history:{}};
 assert.deepEqual(cleanLearning(base).garden,{events:{}});let g=gardenPractice(null,'river',date,0);assert.equal(gardenProgress(g,date).water,1);assert(!gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
 g=gardenPractice(g,'river',date,2);assert.equal(gardenProgress(g,date).water,1);assert(gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
 g=gardenPractice(g,'river',date,2);assert.equal(gardenProgress(g,date).water,1);
 const alpha=n=>String.fromCharCode(97+Math.floor(n/26))+String.fromCharCode(97+n%26);
+const expeditionDays=['2026-12-14','2026-12-15','2026-12-16'];
+const expeditionEvents=Object.fromEntries(Array.from({length:20},(_,i)=>{
+  const day=expeditionDays[i % 3], word='trail'+alpha(i);
+  return [`p:${day}:${word}`,{type:'practice',day,word,correct:true}];
+}));
+const extraPractice=gardenPractice({events:expeditionEvents},'trailaa',expeditionDays[2],2);
+const expedition=gardenExpedition(extraPractice,expeditionDays[2]);
+assert.equal(expedition.start,'2026-12-14');
+assert.equal(expedition.end,'2026-12-20');
+assert.equal(expedition.wordCount,20);
+assert.equal(expedition.dayCount,3);
+assert.equal(expedition.completed,true);
+assert.equal(expedition.stars,1);
+const nextExpedition=gardenExpedition(extraPractice,'2026-12-21');
+assert.equal(nextExpedition.stars,1);
+assert.equal(nextExpedition.wordCount,0);
+assert.equal(nextExpedition.completed,false);
+assert.notEqual(nextExpedition.name,expedition.name);
+const worldA={choices:{'scene-light':{at:21,value:2},'decor-pond':{at:22,value:-1}}};
+const worldB={choices:{'decor-lantern':{at:23,value:1},'scene-light':{at:20,value:1}}};
+assert.deepEqual(mergeFlowerbeds(worldA,worldB),mergeFlowerbeds(worldB,worldA));
+const worldDocuments=[worldA,worldB].map((flowerbed,i)=>recordChanges(emptyDevice('world-test-'+i),base,
+  {...base,garden:{events:{},flowerbed}},25));
+assert.deepEqual(materialize(base,worldDocuments).garden.flowerbed,mergeFlowerbeds(worldA,worldB));
+assert.equal(mergeFlowerbeds({choices:{'scene-light':{at:30,value:3}}}).choices['scene-light'],undefined);
+console.log('PASS: weekly expedition reset, retained stars, distinct words and cross-device garden appearance');
 for(let i=0;i<50;i++)g=gardenPractice(g,'word'+alpha(i),date,2);
 assert.equal(gardenProgress(g,date).water,20);assert(gardenProgress(g,date).badges.find(b=>b.id==='words').earned);
 for(let i=0;i<10;i++)g=gardenPractice(g,'word'+alpha(i),'2026-11-02',1);

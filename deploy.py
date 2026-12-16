@@ -8,6 +8,8 @@ root=Path(__file__).parent
 out=root/'_site'
 out.mkdir(exist_ok=True)
 for name in ['index.html','sources.html','social-preview.png']:shutil.copy2(root/name,out/name)
+(out/'assets').mkdir(exist_ok=True)
+shutil.copy2(root/'source/images/garden-meadow.webp', out/'assets/garden-meadow.webp')
 manifest=root/'assets-parts/manifest.json'
 if manifest.exists():
     chunks=[]
@@ -84,6 +86,7 @@ if review_path.exists():
         entry=review[word['word']]
         word['zh']=entry['zh']
         if entry['symbol']=='@spatial':word['category']='方位與位置'
+        if word['word']=='I':word['aliases']=[alias for alias in word['aliases'] if alias!='my']
     catalog['reviewedCount']=len(review)
     make_illustrations(root/'source/catalog-base-art.txt', out/'assets/base-art',
                        args.illustration_font, list(review))

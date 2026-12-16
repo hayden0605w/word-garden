@@ -44,6 +44,67 @@ export const FLOWERBED_VISITORS = [
   {id:'rabbit', name:'兔子', icon:'🐇', words:10, days:5, corrected:true}
 ];
 
+export const GARDEN_LIGHTS = [
+  {id:'day', name:'白天', icon:'☀️'},
+  {id:'golden', name:'黃昏', icon:'🌇'},
+  {id:'moon', name:'月夜', icon:'🌙'}
+];
+
+export const GARDEN_DECORATIONS = [
+  {id:'pond', name:'池邊睡蓮', icon:'🪷', weeks:1},
+  {id:'lantern', name:'月光燈', icon:'🏮', weeks:2},
+  {id:'bench', name:'野餐座椅', icon:'🪑', weeks:3},
+  {id:'arch', name:'花藤拱門', icon:'🌿', weeks:5},
+  {id:'fountain', name:'小噴泉', icon:'⛲', weeks:7},
+  {id:'house', name:'林間小屋', icon:'🛖', weeks:10}
+];
+
+const expeditionRoutes = [
+  {name:'溪畔散步', words:12, days:3},
+  {name:'花田迴廊', words:17, days:2},
+  {name:'林間遠足', words:15, days:3},
+  {name:'月光小徑', words:20, days:3}
+];
+const daysToMilliseconds = 86_400_000;
+
+function expeditionWeek(date) {
+  const time = new Date(`${date}T00:00:00Z`);
+  if (!Number.isFinite(+time) || time.toISOString().slice(0,10) !== date) return null;
+  return +time - (time.getUTCDay() + 6) % 7 * daysToMilliseconds;
+}
+
+function expeditionRoute(week) {
+  const number = Math.floor(week / (7 * daysToMilliseconds));
+  return expeditionRoutes[((number % expeditionRoutes.length) + expeditionRoutes.length) % expeditionRoutes.length];
+}
+
+export function gardenExpedition(garden,today) {
+  const thisWeek = expeditionWeek(today);
+  const route = expeditionRoute(thisWeek);
+  const weeks = new Map();
+  for (const event of Object.values(garden?.events || {})) {
+    if (event.type !== 'practice' || !event.correct || event.day > today) continue;
+    const week = expeditionWeek(event.day);
+    if (week === null) continue;
+    if (!weeks.has(week)) weeks.set(week,{words:new Set(),days:new Set()});
+    const progress = weeks.get(week);
+    progress.words.add(event.word);
+    progress.days.add(event.day);
+  }
+  let stars = 0;
+  for (const [week,progress] of weeks) {
+    const goal = expeditionRoute(week);
+    if (progress.words.size >= goal.words && progress.days.size >= goal.days) stars++;
+  }
+  const current = weeks.get(thisWeek);
+  const wordCount = current?.words.size ?? 0;
+  const dayCount = current?.days.size ?? 0;
+  return {...route,wordCount,dayCount,stars,
+    completed:wordCount >= route.words && dayCount >= route.days,
+    start:new Date(thisWeek).toISOString().slice(0,10),
+    end:new Date(thisWeek + 6 * daysToMilliseconds).toISOString().slice(0,10)};
+}
+
 export const FLOWERBED_PLANT_LIMIT = 12;
 export const FLOWERBED_GROUND = {left:8,right:92,top:47,bottom:82};
 const oldFlowerbedSpots = [
@@ -65,6 +126,8 @@ export function flowerbedPlants(bed) {
 }
 
 const flowerbedVisitorIds = FLOWERBED_VISITORS.map(visitor => visitor.id);
+const flowerbedDecorationIds = GARDEN_DECORATIONS.map(item => 'decor-' + item.id);
+const binaryFlowerbedChoices = new Set([...flowerbedVisitorIds,...flowerbedDecorationIds]);
 
 export function mergeFlowerbeds(...beds) {
   const result = {started:'', choices:{}};
@@ -73,13 +136,14 @@ export function mergeFlowerbeds(...beds) {
     if (typeof bed.started === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bed.started)) {
       if (!result.started || bed.started < result.started) result.started = bed.started;
     }
-    for (const key of ['0','1','2','visitor',...flowerbedVisitorIds]) {
+    for (const key of ['0','1','2','visitor',...binaryFlowerbedChoices,'scene-light']) {
       const choice = bed.choices?.[key];
       if (!choice || !Number.isSafeInteger(choice.at) || choice.at < 1 || !Number.isInteger(choice.value)) continue;
       const max = key === 'visitor' ? FLOWERBED_VISITORS.length : GARDEN_PLANTS.length;
-      const validValue = flowerbedVisitorIds.includes(key)
+      const validValue = binaryFlowerbedChoices.has(key)
         ? choice.value === 1 || choice.value === -1
-        : choice.value >= -1 && choice.value < max;
+        : key === 'scene-light' ? choice.value >= 0 && choice.value < GARDEN_LIGHTS.length
+          : choice.value >= -1 && choice.value < max;
       if (!validValue) continue;
       const previous = result.choices[key];
       if (!previous || choice.at > previous.at ||

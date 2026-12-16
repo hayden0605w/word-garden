@@ -2,7 +2,9 @@ import fs from 'node:fs';
 const illustratedWords = fs.readFileSync('source/catalog-expansion.tsv','utf8').trimEnd()
   .split(/\r?\n/).slice(1).map(line => line.split('\t', 1)[0].toLowerCase());
 const html=fs.readFileSync('source/index.template.html','utf8')
+.replace('/* GARDEN_WORLD_CSS */',()=>fs.readFileSync('source/garden-world.css','utf8'))
 .replace('/* GARDEN_CLIENT */',fs.readFileSync('source/garden-client.js','utf8'))
+.replace('/* CATALOG_BATCH */',()=>fs.readFileSync('source/catalog-batch.js','utf8'))
 .replace('/* PHONICS_CLIENT */',fs.readFileSync('source/phonics-client.js','utf8')
   .replace('/* PHONICS_DATA */',fs.readFileSync('source/phonics-data.json','utf8'))
   .replace('/* PHONICS_EXPANSION */',fs.readFileSync('source/phonics-expansion.json','utf8')))

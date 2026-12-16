@@ -2205,6 +2205,7 @@ muscle|object|💪
 musical|scene|🎭|🎶|🎤
 musician|scene|🧑‍🎤|🎸
 mutual|relation|🤝|💬|👥
+my|scene|🙋|🎒
 myself|scene|🙋|🪞
 mysterious|scene|🗝️|🌫️|🚪
 mystery|scene|🕵️|❓|📁
