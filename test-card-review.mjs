@@ -33,6 +33,26 @@ const spatial=template.slice(template.indexOf('const spatialScenes='),template.i
 const ctx={Map,esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),zhText:s=>s};vm.createContext(ctx);vm.runInContext(fs.readFileSync('source/scene-art.js','utf8').replace('/* SCENE_PLAN */',fs.readFileSync('source/scene-plan.json','utf8'))+'\n'+visuals+'\n'+spatial,ctx);
 assert.equal(Object.keys(review).length,1211);
 for(const row of catalog){assert(review[row.word],row.word);const html=vm.runInContext('reviewedArt('+JSON.stringify({...row,emoji:review[row.word].originalEmoji})+')',ctx);assert(html.length>20,row.word);assert(!html.includes('undefined'),row.word);assert(!/[\u3400-\u9fff]/.test(html),'Chinese caption remains: '+row.word);assert(review[row.word].zh.trim(),row.word)}
+const baseImages = new Map();
+for (const row of catalog) {
+  const html = ctx.art(row);
+  const match = html.match(/src="(assets\/base-art\/[^"<>]+\.webp)"/);
+  assert(match, `${row.word} must render its new illustration`);
+  const picture = fs.readFileSync('_site/' + decodeURIComponent(match[1]));
+  assert.equal(picture.toString('ascii', 8, 12), 'WEBP', row.word);
+  assert(html.includes('alt=""'), row.word);
+  baseImages.set(row.word, createHash('sha256').update(picture).digest('hex'));
+}
+assert(new Set(baseImages.values()).size > catalog.length * .9, 'Base illustrations reuse too few distinct scenes');
+for (const [first, second] of [['May','may'], ['Miss','miss'], ['above','below'], ['across','through'],
+                              ['a few','a lot'], ['first','second'], ['blue','red'], ['July','June']]) {
+  assert.notEqual(baseImages.get(first), baseImages.get(second), `${first} and ${second} have different meanings`);
+}
+const savedBaseCard = {word:'sky',emoji:'🌤️',image:''};
+assert(ctx.art(savedBaseCard, true).includes('base-art/sky.webp'));
+assert(ctx.art(savedBaseCard, true).includes('loading="eager"'));
+assert.equal(ctx.art({...savedBaseCard,emoji:'🌟'}), '🌟');
+assert(ctx.art({...savedBaseCard,image:'https://example.com/custom.png'}).includes('custom.png'));
 for(const word of ['actress','actually','after','afternoon']){const art=vm.runInContext('reviewedArt('+JSON.stringify({word})+')',ctx);assert(!art.includes('visual-context'),word);assert(!art.includes('🔄'),word)}
 assert.notEqual(vm.runInContext("reviewedArt({word:'January'})",ctx),vm.runInContext("reviewedArt({word:'February'})",ctx));assert.notEqual(vm.runInContext("reviewedArt({word:'Monday'})",ctx),vm.runInContext("reviewedArt({word:'Friday'})",ctx));assert.notEqual(vm.runInContext("reviewedArt({word:'five'})",ctx),vm.runInContext("reviewedArt({word:'ten'})",ctx));assert.notEqual(vm.runInContext("reviewedArt({word:'May'})",ctx),vm.runInContext("reviewedArt({word:'may'})",ctx));
 assert.equal(vm.runInContext("cardMeaning({word:'download',zh:'解除安裝'})",ctx),'下載');assert.equal(vm.runInContext("cardMeaning({word:'download',zh:'我的自訂意思'})",ctx),'我的自訂意思');assert.equal(vm.runInContext("reviewedArt({word:'apple',emoji:'🌟'})",ctx),'');assert(vm.runInContext("art({word:'after',image:'https://example.com/photo.png'})",ctx).includes('photo.png'));
@@ -47,4 +67,4 @@ assert(ctx.art({word:'FALSE',emoji:'📘'}).includes('assets/expansion-art/false
 assert(ctx.art({...oldExpansionCard,image:'https://example.com/custom.png'}).includes('custom.png'));
 assert.equal(ctx.art({...oldExpansionCard,emoji:'🌟'}), '🌟');
 console.log(`PASS: ${expansion.length} expansion picture files, ${expansionImages.size} distinct scenes and legacy card rendering`);
-console.log('PASS: all 1211 cards covered and renderable; scenario replacements, distinct numbers/dates, May/may, old meaning corrections and custom content preservation');
+console.log(`PASS: ${catalog.length} base picture files, ${new Set(baseImages.values()).size} distinct scenes, case variants and custom content preservation`);

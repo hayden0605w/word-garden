@@ -1,14 +1,32 @@
 const CARD_REVIEW=/* CARD_REVIEW_DATA */;
 const illustratedExpansionWords = new Set(/* EXPANSION_ART_WORDS */);
-
-function expansionArt(card, eager) {
-  const word = String(card.word || '').trim().toLowerCase();
-  if (!illustratedExpansionWords.has(word) || (card.emoji && card.emoji !== '📘')) return '';
-  const src = `assets/expansion-art/${encodeURIComponent(word)}.webp`;
-  return `<img class="concept-illustration expansion-illustration" src="${esc(src)}" alt="" width="256" height="164" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+const legacySeedEmoji = new Map([['bush', '🌿'], ['ocean', '🌊'], ['sky', '🌤️']]);
+const REVIEW_LOWER = new Map();
+for (const word of Object.keys(CARD_REVIEW)) {
+  const key = word.toLowerCase();
+  if (!REVIEW_LOWER.has(key)) REVIEW_LOWER.set(key, word);
 }
-const REVIEW_LOWER=new Map();for(const [word,entry] of Object.entries(CARD_REVIEW))if(!REVIEW_LOWER.has(word.toLowerCase()))REVIEW_LOWER.set(word.toLowerCase(),entry);
-function reviewedEntry(word){word=String(word||'').trim();const key=word.toLowerCase();if(Object.hasOwn(CARD_REVIEW,word))return CARD_REVIEW[word];if(Object.hasOwn(CARD_REVIEW,key))return CARD_REVIEW[key];return REVIEW_LOWER.get(key)}
+
+function reviewedWord(word) {
+  const key = word.toLowerCase();
+  if (Object.hasOwn(CARD_REVIEW, word)) return word;
+  if (Object.hasOwn(CARD_REVIEW, key)) return key;
+  return REVIEW_LOWER.get(key);
+}
+function reviewedEntry(word) {return CARD_REVIEW[reviewedWord(String(word || '').trim())];}
+
+function catalogArt(card, eager) {
+  const word = String(card.word || '').trim();
+  const key = word.toLowerCase();
+  const original = reviewedWord(word);
+  if (!original && !illustratedExpansionWords.has(key)) return '';
+  const defaultEmoji = original ? CARD_REVIEW[original].originalEmoji : '📘';
+  if (card.emoji && card.emoji !== defaultEmoji && card.emoji !== legacySeedEmoji.get(key)) return '';
+  const folder = original ? 'base-art' : 'expansion-art';
+  const filename = original ? original.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase()) : key;
+  const src = `assets/${folder}/${encodeURIComponent(filename)}.webp`;
+  return `<img class="concept-illustration catalog-illustration" src="${esc(src)}" alt="" width="256" height="164" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+}
 function cardMeaning(card){const review=reviewedEntry(card.word);return review&&(!card.zh||card.zh===review.originalZh)?review.zh:card.zh}
 function reviewSVG(content){return `<svg class="concept-illustration" viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="6" y="6" width="268" height="168" rx="22" fill="#f2f5e8"/>${content}</svg>`}
 function numericArt(type,value){if(type==='number'){const n=Number(value),dots=n<=10?Array.from({length:n},(_,i)=>`<circle cx="${100+(i%5)*20}" cy="${126+Math.floor(i/5)*18}" r="6" fill="#dc8469"/>`).join(''):'';return reviewSVG(`<text x="140" y="${n<=10?96:116}" text-anchor="middle" fill="#285c45" font-size="${n>=1000000?44:66}" font-weight="700">${n.toLocaleString('zh-TW')}</text>${dots}`)}if(type==='ordinal')return reviewSVG([1,2,3].map((n,i)=>`<rect x="${32+i*76}" y="55" width="64" height="73" rx="12" fill="${n===Number(value)?'#285c45':'#dfe7d3'}"/><text x="${64+i*76}" y="103" text-anchor="middle" font-size="37" font-weight="700" fill="${n===Number(value)?'#fffdf6':'#89957c'}">${n}</text>`).join(''));if(type==='fraction'){const half=value==='2';return reviewSVG(`<circle cx="140" cy="90" r="58" fill="#dfe7d3"/><path d="M140 90V32A58 58 0 ${half?'0 1 140 148':'0 1 198 90'}Z" fill="#dc8469"/><path d="M140 32v116${half?'':'M82 90h116'}" stroke="#fffdf6" stroke-width="4"/>`)}return ''}

@@ -1,10 +1,13 @@
-"""Render the expansion's curated picture recipes as standalone WebP images."""
+"""Render the catalog's curated picture recipes as standalone WebP images."""
 
 import csv
 from functools import lru_cache
 from io import BytesIO
+import re
 
 from PIL import Image, ImageDraw, ImageFont
+
+from base_art import base_object, meaning_diagram
 
 
 SIZE = (256, 164)
@@ -33,12 +36,11 @@ def load_recipes(path):
             if not 3 <= len(row) <= 5:
                 raise ValueError(f'Invalid illustration recipe on line {line}: {row}')
             word, mode, hero, prop, context = row + [''] * (5 - len(row))
-            key = word.casefold()
-            if key in recipes or mode not in MODES or not hero:
+            if word in recipes or mode not in MODES or not hero:
                 raise ValueError(f'Invalid or duplicate illustration recipe: {word}')
             if mode in {'change', 'compare', 'relation'} and not prop:
                 raise ValueError(f'{mode} requires two subjects: {word}')
-            recipes[key] = (mode, hero, prop, context)
+            recipes[word] = (mode, hero, prop, context)
     return recipes
 
 
@@ -121,10 +123,8 @@ def draw_subject(name):
     return image
 
 
-def make_illustrations(source, output, font_path):
-    recipes = load_recipes(source / 'catalog-expansion-art.txt')
-    with (source / 'catalog-expansion.tsv').open(encoding='utf-8', newline='') as table:
-        words = [row['word'].casefold() for row in csv.DictReader(table, delimiter='\t')]
+def make_illustrations(recipe_path, output, font_path, words, *, lowercase=False):
+    recipes = load_recipes(recipe_path)
     missing = sorted(set(words) - recipes.keys())
     extra = sorted(recipes.keys() - set(words))
     if missing or extra:
@@ -134,7 +134,11 @@ def make_illustrations(source, output, font_path):
 
     @lru_cache(maxsize=None)
     def glyph(symbol):
-        if symbol.startswith('@'):
+        if symbol == '@object:refrigerator':
+            image = draw_subject('@fridge')
+        elif symbol.startswith('@object:'):
+            image = base_object(symbol.split(':', 1)[1])
+        elif symbol.startswith('@'):
             image = draw_subject(symbol)
         else:
             image = Image.new('RGBA', (150, 146))
@@ -156,8 +160,10 @@ def make_illustrations(source, output, font_path):
             buffer = BytesIO()
             image.save(buffer, 'WEBP', quality=86, method=4)
             rendered[recipe] = buffer.getvalue()
-        (output / (word + '.webp')).write_bytes(rendered[recipe])
-    print(f'Built {len(words)} expansion illustrations ({len(rendered)} distinct scenes)')
+        # Preserve case variants such as May and may on case-insensitive filesystems.
+        filename = word.lower() if lowercase else re.sub(r'[A-Z]', lambda m: '_' + m[0].lower(), word)
+        (output / (filename + '.webp')).write_bytes(rendered[recipe])
+    print(f'Built {len(words)} illustrations for {output.name} ({len(rendered)} distinct scenes)')
 
 
 def add_glyph(image, glyph, symbol, x, y, size, opacity=255):
@@ -179,6 +185,8 @@ def connector(draw, start, end, color, arrow=False):
 
 def illustrate(recipe, glyph):
     mode, hero, prop, context = recipe
+    if ':' in hero and hero.startswith('@') and not hero.startswith('@object:'):
+        return meaning_diagram(hero, SIZE)
     sky, ground, shadow, ink = PALETTES[mode]
     image = Image.new('RGB', SIZE, sky)
     draw = ImageDraw.Draw(image)
