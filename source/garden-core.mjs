@@ -59,6 +59,54 @@ export const GARDEN_DECORATIONS = [
   {id:'house', name:'林間小屋', icon:'🛖', weeks:10}
 ];
 
+export const GARDEN_ANIMALS = [
+  {id:'squirrel', name:'小松鼠', icon:'🐿️', food:'堅果', foodIcon:'🌰', cost:4, x:23, y:83, reaction:'小松鼠把堅果藏進了草叢。'},
+  {id:'hedgehog', name:'小刺蝟', icon:'🦔', food:'刺蝟飼料', foodIcon:'🥣', cost:7, x:68, y:88, reaction:'小刺蝟伸伸懶腰，露出小鼻子。'},
+  {id:'duck', name:'小鴨', icon:'🦆', food:'穀物', foodIcon:'🌾', cost:10, x:85, y:58, reaction:'小鴨拍了拍翅膀，水面泛起波紋。'},
+  {id:'cat', name:'小貓', icon:'🐈', food:'貓咪飼料', foodIcon:'🥣', cost:14, x:41, y:91, reaction:'小貓抬起尾巴和你打招呼。'},
+  {id:'turtle', name:'小烏龜', icon:'🐢', food:'嫩葉', foodIcon:'🥬', cost:20, x:82, y:79, reaction:'小烏龜從殼裡探出頭看你。'},
+  {id:'owl', name:'小貓頭鷹', icon:'🦉', food:'貓頭鷹飼料', foodIcon:'🥣', cost:27, x:12, y:43, reaction:'小貓頭鷹眨了眨圓圓的眼睛。'}
+];
+
+export const CORRECT_WORDS_PER_FOOD = 3;
+export const DAILY_FOOD_LIMIT = 5;
+
+export function gardenAnimalProgress(garden,today) {
+  const correctByDay = new Map();
+  for (const event of Object.values(garden?.events || {})) {
+    if (event.type !== 'practice' || !event.correct || event.day > today) continue;
+    if (!correctByDay.has(event.day)) correctByDay.set(event.day,new Set());
+    correctByDay.get(event.day).add(event.word);
+  }
+  const foodForDay = count => Math.min(DAILY_FOOD_LIMIT,Math.floor(count / CORRECT_WORDS_PER_FOOD));
+  const earned = [...correctByDay.values()].reduce((total,words) => total + foodForDay(words.size),0);
+  const {choices} = mergeFlowerbeds(garden?.flowerbed);
+  let used = 0;
+  let nextFound = false;
+  const animals = GARDEN_ANIMALS.map(animal => {
+    // Only the first uncollected animal can be fed. Concurrent feeds for it
+    // converge to the same claim, so the food is spent once across devices.
+    const collected = !nextFound && earned - used >= animal.cost && choices['feed-'+animal.id]?.value === 1;
+    if (collected) used += animal.cost;
+    const ready = !nextFound && !collected && earned - used >= animal.cost;
+    if (!collected) nextFound = true;
+    return {...animal,collected,ready,visiting:collected && choices['show-'+animal.id]?.value !== -1};
+  });
+  return {earned,used,available:earned-used,todayFood:foodForDay(correctByDay.get(today)?.size ?? 0),animals,
+    collected:animals.filter(animal => animal.collected).length};
+}
+
+export function gardenAchievements(progress,expedition,wildlife) {
+  return [...progress.badges,
+    {id:'trail',icon:'🧭',name:'探險第一站',text:'完成一次每週花園探險',earned:expedition.stars>=1},
+    {id:'trail-three',icon:'🌟',name:'溪畔嚮導',text:'累積三顆探險星',earned:expedition.stars>=3},
+    {id:'first-animal',icon:'🐾',name:'第一位動物朋友',text:'招待一隻小動物',earned:wildlife.collected>=1},
+    {id:'animal-family',icon:'🦔',name:'動物好鄰居',text:'收集三種小動物',earned:wildlife.collected>=3},
+    {id:'all-animals',icon:'🏡',name:'溪畔大家庭',text:'收集六種小動物',earned:wildlife.collected>=GARDEN_ANIMALS.length},
+    {id:'spelling-hundred',icon:'📖',name:'百字拼讀家',text:'答對一百個不同單字',earned:progress.words>=100}
+  ];
+}
+
 const expeditionRoutes = [
   {name:'溪畔散步', words:12, days:3},
   {name:'花田迴廊', words:17, days:2},
@@ -127,7 +175,9 @@ export function flowerbedPlants(bed) {
 
 const flowerbedVisitorIds = FLOWERBED_VISITORS.map(visitor => visitor.id);
 const flowerbedDecorationIds = GARDEN_DECORATIONS.map(item => 'decor-' + item.id);
-const binaryFlowerbedChoices = new Set([...flowerbedVisitorIds,...flowerbedDecorationIds]);
+const animalFeedChoices = new Set(GARDEN_ANIMALS.map(animal => 'feed-' + animal.id));
+const animalVisitChoices = GARDEN_ANIMALS.map(animal => 'show-' + animal.id);
+const binaryFlowerbedChoices = new Set([...flowerbedVisitorIds,...flowerbedDecorationIds,...animalVisitChoices]);
 
 export function mergeFlowerbeds(...beds) {
   const result = {started:'', choices:{}};
@@ -136,11 +186,11 @@ export function mergeFlowerbeds(...beds) {
     if (typeof bed.started === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bed.started)) {
       if (!result.started || bed.started < result.started) result.started = bed.started;
     }
-    for (const key of ['0','1','2','visitor',...binaryFlowerbedChoices,'scene-light']) {
+    for (const key of ['0','1','2','visitor',...binaryFlowerbedChoices,...animalFeedChoices,'scene-light']) {
       const choice = bed.choices?.[key];
       if (!choice || !Number.isSafeInteger(choice.at) || choice.at < 1 || !Number.isInteger(choice.value)) continue;
       const max = key === 'visitor' ? FLOWERBED_VISITORS.length : GARDEN_PLANTS.length;
-      const validValue = binaryFlowerbedChoices.has(key)
+      const validValue = animalFeedChoices.has(key) ? choice.value === 1 : binaryFlowerbedChoices.has(key)
         ? choice.value === 1 || choice.value === -1
         : key === 'scene-light' ? choice.value >= 0 && choice.value < GARDEN_LIGHTS.length
           : choice.value >= -1 && choice.value < max;

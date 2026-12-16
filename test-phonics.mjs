@@ -82,6 +82,14 @@ for (const [word, target] of [['mountain','/ən/'],['nine','/n/'],['sustainable'
 const keyboardFunctions = template.slice(template.indexOf('function focusAnswer('), template.indexOf('function setKeyboardMode('));
 const answerFunctions = template.slice(template.indexOf('function showLetterHints('), template.indexOf('function rate('));
 assert(!template.includes('看提示'));
+const exampleRows = fs.readFileSync('source/card-examples.tsv','utf8').trimEnd().split(/\r?\n/)
+  .map(line => {const [word,en,zh] = line.split('\t'); return [word,{en,zh}];});
+vm.runInContext(fs.readFileSync('source/card-examples.js','utf8')
+  .replace('/* CARD_EXAMPLE_DATA */',JSON.stringify(exampleRows)),ctx);
+assert.equal(ctx.cardExample({word:'my'}).en,'This is my blue bag.');
+assert.notEqual(ctx.cardExample({word:'May'}).en,ctx.cardExample({word:'may'}).en);
+assert.equal(ctx.cardExample({word:'river',example:{en:'',zh:''}}),undefined);
+assert(ctx.cardExampleHtml({word:'river',example:{en:'<b>River</b>',zh:'河流'}}).includes('&lt;b&gt;'));
 vm.runInContext(keyboardFunctions + answerFunctions, ctx);
 
 for (const [answers, continueAction] of [
@@ -128,6 +136,7 @@ for (const [answers, continueAction] of [
     assert.match(nodes.feedback.innerHTML, /再試一次/);
     assert(!nodes.feedback.innerHTML.includes('answer-word'));
     assert(!nodes.feedback.innerHTML.includes('phonics-help'));
+    assert(!nodes.feedback.innerHTML.includes('The sky is blue today.'));
     assert.equal(plays, 0);
     ctx.enterGardenKey('enter');
     assert.equal(ctx.checked, false);
@@ -140,6 +149,7 @@ for (const [answers, continueAction] of [
   assert.equal(nodes.answer.disabled, true);
   assert.equal((nodes.feedback.innerHTML.match(/id="phonics-help"/g)||[]).length,1);
   assert.match(nodes.feedback.innerHTML, />blue</);
+  assert.match(nodes.feedback.innerHTML, /The sky is blue today\./);
   assert(nodes.actions.innerHTML.includes(continueAction));
   assert.equal(plays, 1);
 }

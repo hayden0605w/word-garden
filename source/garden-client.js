@@ -1,5 +1,5 @@
-let gardenRoundId=null,gardenRoundWords=new Set(),gardenRoundCredited=new Set(),gardenRoundStartBadges=[],gardenRoundStartFlowers=0,gardenRoundStartRare=0,gardenRoundFinished=false;
-function beginGardenRound(){gardenRoundId='r:'+(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5'));gardenRoundWords=new Set();gardenRoundCredited=new Set();gardenRoundFinished=false;const p=gardenProgress(db.garden,day());gardenRoundStartBadges=p.badges.filter(b=>b.earned).map(b=>b.id);gardenRoundStartFlowers=p.flowers;gardenRoundStartRare=p.target.rareCount}
+let gardenRoundId=null,gardenRoundWords=new Set(),gardenRoundCredited=new Set(),gardenRoundStartBadges=[],gardenRoundStartFlowers=0,gardenRoundStartRare=0,gardenRoundStartFood=0,gardenRoundFinished=false;
+function beginGardenRound(){gardenRoundId='r:'+(typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5'));gardenRoundWords=new Set();gardenRoundCredited=new Set();gardenRoundFinished=false;const p=gardenProgress(db.garden,day());const rewards=gardenRewardSnapshot(p);gardenRoundStartBadges=rewards.badges.filter(b=>b.earned).map(b=>b.id);gardenRoundStartFood=rewards.wildlife.earned;gardenRoundStartFlowers=p.flowers;gardenRoundStartRare=p.target.rareCount}
 function rewardGardenPractice(word,grade){const before=gardenProgress(db.garden,day());db.garden=gardenPractice(db.garden,word,day(),grade);const after=gardenProgress(db.garden,day());gardenRoundWords.add(word.toLowerCase());if(after.water>before.water)gardenRoundCredited.add(word.toLowerCase())}
 function finishGardenRound(){if(!gardenRoundId||gardenRoundFinished||!done)return;gardenRoundFinished=true;if(gardenRoundWords.size>=5&&gardenRoundCredited.size){db.garden.events[gardenRoundId]={type:'round',day:day(),count:gardenRoundWords.size};save()}}
 function plantArt(index,stage=3,animate=false,planted=false){if(index>=BASIC_PLANT_COUNT)return rarePlantArt(index,stage,animate,planted);const p=GARDEN_PLANTS[index%GARDEN_PLANTS.length],petals=Array.from({length:index%3===0?10:6},(_,i)=>{const angle=i*360/(index%3===0?10:6);return `<ellipse cx="140" cy="55" rx="14" ry="28" transform="rotate(${angle} 140 82)" fill="${p.color}" stroke="#385b3820" stroke-width="1"/>`}).join('');let bloom=petals+'<circle cx="140" cy="82" r="20" fill="'+p.center+'"/><circle cx="134" cy="79" r="2.5" fill="#fff8dc"/><circle cx="146" cy="79" r="2.5" fill="#fff8dc"/><path d="M134 88q6 5 12 0" fill="none" stroke="#fff8dc" stroke-width="2" stroke-linecap="round"/>';
@@ -11,14 +11,68 @@ const base=planted?'<ellipse cx="140" cy="174" rx="49" ry="11" fill="#799b5555"/
 return `<svg class="garden-plant-art ${animate?'plant-growing':''}" viewBox="${planted?'46 13 188 177':'0 0 280 250'}" role="img" aria-label="${p.name}，${['種子','發芽','長葉','開花'][stage]}">${base}${stage===0?'<ellipse cx="140" cy="171" rx="10" ry="6" fill="#d5bc83"/>':`<path d="M140 173V${stage===1?126:84}" stroke="#6c9851" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M140 148C102 152 94 129 96 119c30-2 44 12 44 29" fill="#94bd67"/><path d="M140 136c37 1 49-22 45-33-29-1-45 15-45 33" fill="#b2d37d"/>${stage>=2?'<path d="M139 111c-30-3-41-18-37-27 24 1 37 13 37 27" fill="#83ad59"/>':''}${stage===2?'<path d="M140 92c-22-14-20-34 0-40 21 6 23 26 0 40" fill="'+p.color+'"/>':''}${stage===3?bloom:''}`}</svg>`}
 function growthStage(p){return ['種子休息中','小芽冒出來了','正在長葉子'][p.stage]}
 function gardenSidebar(){const p=gardenProgress(db.garden,day());return `<span class="eyebrow">LITTLE GARDENER</span><h3>今天也有小小進步</h3><div class="garden-water-number">💧 ${p.todayWater}<small> / ${DAILY_WATER_LIMIT} 滴</small></div><p class="note">水滴會自動澆灌植物。<br>今天再認真練一點就好。</p><div class="days">${Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return `<span class="${db.history[d.toLocaleDateString('en-CA')]?'yes':''}">${['日','一','二','三','四','五','六'][d.getDay()]}</span>`}).join('')}</div><div class="hint">💚 答錯也沒關係<br>完成練習就有水滴，訂正還能收集徽章。漏練不扣點，植物也不會枯死。</div>`}
-function gardenSection(){const p=gardenProgress(db.garden,day()),target=p.target;return `<section class="garden-section" aria-labelledby="garden-title"><div class="garden-title-row"><div><div class="eyebrow">YOUR GROWING GARDEN</div><h2 id="garden-title">我的小花園</h2></div><span class="tag">💧 累積 ${p.water} 滴 · 🌼 ${p.flowers+target.rareCount} 株開花</span></div>${renderFlowerbed(p)}<div class="garden-display-grid"><article class="panel garden-current">${plantArt(target.index,target.stage)}<div><span class="tag">${target.rareTarget?'特色植物':'一般植物'} · ${growthStage(target)}</span><h3>${GARDEN_PLANTS[target.index].name}</h3><div class="garden-growth-track" role="progressbar" aria-label="植物開花進度" aria-valuemin="0" aria-valuemax="${target.goal}" aria-valuenow="${target.drops}"><i style="width:${target.drops/target.goal*100}%"></i></div><p><b>${target.drops} / ${target.goal}</b> 滴水 · 還差 ${target.goal-target.drops} 滴開花</p><div class="growth-stages"><span class="${target.stage===0?'current':''}">種子</span><span class="${target.stage===1?'current':''}">發芽</span><span class="${target.stage===2?'current':''}">長葉</span><span>開花</span></div></div></article><article class="panel"><h3>我的植物收藏 <small>${target.available} / ${GARDEN_PLANTS.length} 種</small></h3><div class="plant-collection">${GARDEN_PLANTS.map((plant,i)=>{const count=i<BASIC_PLANT_COUNT?(p.flowers>i?Math.floor((p.flowers-1-i)/BASIC_PLANT_COUNT)+1:0):Number(i<target.available);return `<div class="plant-collection-item ${plant.cost?'plant-rare ':''}${count?'':'plant-locked'}">${count?plantArt(i,3):'<div class="seed-mystery" aria-hidden="true">🌰</div>'}<strong>${count||plant.cost?plant.name:'神祕種子'}</strong><small>${count?'已養成 '+count+' 株':plant.cost?plant.cost+' 滴':i===target.index?'正在照顧':'尚未種下'}</small></div>`}).join('')}</div></article></div><div class="panel garden-badges"><h3>我的成就徽章 <small>${p.badges.filter(b=>b.earned).length} / ${p.badges.length}</small></h3><div class="badge-collection">${p.badges.map(b=>`<div class="garden-badge ${b.earned?'earned':''}"><span aria-hidden="true">${b.earned?b.icon:'🔒'}</span><strong>${b.name}</strong><small>${b.text}</small><em>${b.earned?'已獲得':'繼續探索'}</em></div>`).join('')}</div></div><details class="garden-rules"><summary>水滴與獎勵怎麼獲得？</summary><p>每個不同單字每天第一次完成練習，獲得 1 滴水；答錯也有，每天最多 ${DAILY_WATER_LIMIT} 滴。每 30 滴會養成一株一般植物。集滿 8 種後，累積的水滴也會依序澆灌特色植物。重複練同一字不會重複集點，但仍會更新複習進度。回合徽章需完成至少 5 個不同單字，且這回有獲得新水滴。水滴從這次更新後的練習開始累積。水滴、植物和徽章會跟著學習進度同步。</p></details></section>`}
-function gardenRoundSummary(){const expedition=gardenExpedition(db.garden,day());const p=gardenProgress(db.garden,day()),newBadges=p.badges.filter(b=>b.earned&&!gardenRoundStartBadges.includes(b.id)),rareBloom=p.target.rareCount>gardenRoundStartRare,bloom=rareBloom||p.flowers>gardenRoundStartFlowers;return `<div class="garden-round-reward" role="status"><div class="round-plant">${plantArt(rareBloom?BASIC_PLANT_COUNT+p.target.rareCount-1:bloom?(p.flowers-1)%BASIC_PLANT_COUNT:p.target.index,bloom?3:p.target.stage,true)}${gardenRoundCredited.size?'<div class="reward-drops" aria-hidden="true"><span>💧</span><span>💧</span><span>💧</span></div>':''}</div><h2>${bloom?'新的花朵開了！':gardenRoundCredited.size?'小花園收到你的照顧了！':'今天的努力，也都記住了！'}</h2><strong class="water-earned">${gardenRoundCredited.size?'💧 ＋'+gardenRoundCredited.size+' 滴水':'💚 複習進度已保存'}</strong><p>${rareBloom?'特色植物已加入收藏，也可以種進溪畔花園。':bloom?'一般植物已加入收藏。':gardenRoundCredited.size?`再 ${p.target.goal-p.target.drops} 滴水，${GARDEN_PLANTS[p.target.index].name}就會開花。`:'這些單字今天已領過水滴，或今日水滴已集滿。'}</p>${newBadges.length?`<div class="new-badges">${newBadges.map(b=>`<span>新徽章 ${b.icon} ${b.name}</span>`).join('')}</div>`:''}<p>${expedition.completed?'⭐ 這週的花園探險已完成。':`🧭 每週探險 · 答對 ${Math.min(expedition.wordCount,expedition.words)} / ${expedition.words} 個字 · ${Math.min(expedition.dayCount,expedition.days)} / ${expedition.days} 天`}</p></div>`}
+function gardenSection(){const p=gardenProgress(db.garden,day()),target=p.target,rewards=gardenRewardSnapshot(p);return `<section class="garden-section" aria-labelledby="garden-title"><div class="garden-title-row"><div><div class="eyebrow">YOUR GROWING GARDEN</div><h2 id="garden-title">我的小花園</h2></div><span class="tag">💧 累積 ${p.water} 滴 · 🌼 ${p.flowers+target.rareCount} 株開花</span></div>${renderFlowerbed(p,rewards)}<div class="garden-display-grid"><article class="panel garden-current">${plantArt(target.index,target.stage)}<div><span class="tag">${target.rareTarget?'特色植物':'一般植物'} · ${growthStage(target)}</span><h3>${GARDEN_PLANTS[target.index].name}</h3><div class="garden-growth-track" role="progressbar" aria-label="植物開花進度" aria-valuemin="0" aria-valuemax="${target.goal}" aria-valuenow="${target.drops}"><i style="width:${target.drops/target.goal*100}%"></i></div><p><b>${target.drops} / ${target.goal}</b> 滴水 · 還差 ${target.goal-target.drops} 滴開花</p><div class="growth-stages"><span class="${target.stage===0?'current':''}">種子</span><span class="${target.stage===1?'current':''}">發芽</span><span class="${target.stage===2?'current':''}">長葉</span><span>開花</span></div></div></article><article class="panel"><h3>我的植物收藏 <small>${target.available} / ${GARDEN_PLANTS.length} 種</small></h3><div class="plant-collection">${GARDEN_PLANTS.map((plant,i)=>{const count=i<BASIC_PLANT_COUNT?(p.flowers>i?Math.floor((p.flowers-1-i)/BASIC_PLANT_COUNT)+1:0):Number(i<target.available);return `<div class="plant-collection-item ${plant.cost?'plant-rare ':''}${count?'':'plant-locked'}">${count?plantArt(i,3):'<div class="seed-mystery" aria-hidden="true">🌰</div>'}<strong>${count||plant.cost?plant.name:'神祕種子'}</strong><small>${count?'已養成 '+count+' 株':plant.cost?plant.cost+' 滴':i===target.index?'正在照顧':'尚未種下'}</small></div>`}).join('')}</div></article></div>${renderGardenBadges(rewards.badges)}<details class="garden-rules"><summary>水滴與獎勵怎麼獲得？</summary><p>每個不同單字每天第一次完成練習，獲得 1 滴水；答錯也有，每天最多 ${DAILY_WATER_LIMIT} 滴。每 30 滴會養成一株一般植物。集滿 8 種後，累積的水滴也會依序澆灌特色植物。重複練同一字不會重複集點，但仍會更新複習進度。回合徽章需完成至少 5 個不同單字，且這回有獲得新水滴。水滴從這次更新後的練習開始累積。水滴、植物和徽章會跟著學習進度同步。</p></details></section>`}
+function gardenRoundSummary(){const p=gardenProgress(db.garden,day()),rewards=gardenRewardSnapshot(p),{expedition,wildlife}=rewards,food=Math.max(0,wildlife.earned-gardenRoundStartFood),newBadges=rewards.badges.filter(b=>b.earned&&!gardenRoundStartBadges.includes(b.id)),rareBloom=p.target.rareCount>gardenRoundStartRare,bloom=rareBloom||p.flowers>gardenRoundStartFlowers;return `<div class="garden-round-reward" role="status"><div class="round-plant">${plantArt(rareBloom?BASIC_PLANT_COUNT+p.target.rareCount-1:bloom?(p.flowers-1)%BASIC_PLANT_COUNT:p.target.index,bloom?3:p.target.stage,true)}${gardenRoundCredited.size?'<div class="reward-drops" aria-hidden="true"><span>💧</span><span>💧</span><span>💧</span></div>':''}</div><h2>${bloom?'新的花朵開了！':gardenRoundCredited.size?'小花園收到你的照顧了！':'今天的努力，也都記住了！'}</h2><strong class="water-earned">${gardenRoundCredited.size?'💧 ＋'+gardenRoundCredited.size+' 滴水':'💚 複習進度已保存'}</strong><p>${rareBloom?'特色植物已加入收藏，也可以種進溪畔花園。':bloom?'一般植物已加入收藏。':gardenRoundCredited.size?`再 ${p.target.goal-p.target.drops} 滴水，${GARDEN_PLANTS[p.target.index].name}就會開花。`:'這些單字今天已領過水滴，或今日水滴已集滿。'}</p>${newBadges.length?`<div class="new-badges">${newBadges.map(b=>`<span>新徽章 ${b.icon} ${b.name}</span>`).join('')}</div>`:''}${food?`<strong class="water-earned">🌾 ＋${food} 份飼料</strong>`:''}<p>${expedition.completed?'⭐ 這週的花園探險已完成。':`🧭 每週探險 · 答對 ${Math.min(expedition.wordCount,expedition.words)} / ${expedition.words} 個字 · ${Math.min(expedition.dayCount,expedition.days)} / ${expedition.days} 天`}</p></div>`}
 
 let flowerbedEditing = false;
 let flowerbedPlant = -1;
 let flowerbedMoving = null;
 let flowerbedMotionPaused = false;
 let gardenBreezeTimer = null;
+
+function renderGardenBadges(badges) {return `<div class="panel garden-badges"><h3>我的成就徽章 <small>${badges.filter(b=>b.earned).length} / ${badges.length}</small></h3><div class="badge-collection">${badges.map(b=>`<div class="garden-badge ${b.earned?'earned':''}"><span aria-hidden="true">${b.earned?b.icon:'🔒'}</span><strong>${b.name}</strong><small>${b.text}</small><em>${b.earned?'已獲得':'繼續探索'}</em></div>`).join('')}</div></div>`;}
+
+function gardenRewardSnapshot(progress) {
+  const today = day();
+  const expedition = gardenExpedition(db.garden,today);
+  const wildlife = gardenAnimalProgress(db.garden,today);
+  return {expedition,wildlife,badges:gardenAchievements(progress,expedition,wildlife)};
+}
+
+function renderGardenAnimals(wildlife) {
+  return `<details class="garden-animal-section" ${wildlife.animals.some(animal => animal.ready)?'open':''}>
+    <summary><span>🐾 動物朋友</span><span class="animal-summary">🌾 ${wildlife.available} 份飼料 · ${wildlife.collected} / ${wildlife.animals.length} 種</span></summary>
+    <p class="flowerbed-guide">每天答對 ${CORRECT_WORDS_PER_FOOD} 個不同單字，就收下 1 份飼料。每天最多 ${DAILY_FOOD_LIMIT} 份，今天已收下 ${wildlife.todayFood} 份。</p>
+    <div class="garden-projects">${wildlife.animals.map((animal,index) => {
+      const next = index === wildlife.collected;
+      return `<article class="garden-project-card animal-card" data-completed="${animal.collected}">
+        <h4><span aria-hidden="true">${animal.icon}</span> ${animal.name}</h4>
+        <p>${animal.collected ? (animal.visiting?'正在花園裡玩。':'正在休息。') : `${animal.foodIcon} ${animal.food} · ${animal.cost} 份飼料`}</p>
+        ${animal.collected ? `<button type="button" data-animal-action="${animal.id}" onclick="toggleGardenAnimal('${animal.id}')" aria-label="${animal.visiting?'讓':'邀請'}${animal.name}${animal.visiting?'休息':'回花園'}">${animal.visiting?'讓牠休息':'邀牠回來'}</button>` :
+          next ? `<button class="primary" type="button" data-animal-action="${animal.id}" onclick="feedGardenAnimal('${animal.id}')" ${animal.ready?'':'disabled'} aria-label="招待${animal.name}">${animal.ready?`用 ${animal.cost} 份飼料招待`:`還差 ${animal.cost - wildlife.available} 份飼料`}</button>` : '<span class="tag">依序來拜訪</span>'}
+      </article>`;
+    }).join('')}</div>
+  </details>`;
+}
+
+function feedGardenAnimal(id) {
+  const animal = gardenAnimalProgress(db.garden,day()).animals.find(item => item.id === id);
+  if (!animal?.ready || !cloudReady) return;
+  const progress = gardenProgress(db.garden,day());
+  const before = gardenRewardSnapshot(progress).badges;
+  const saved = saveFlowerbedChoice('feed-'+id,1);
+  redrawFlowerbed(`[data-animal-action="${id}"]`);
+  const after = gardenRewardSnapshot(progress).badges;
+  const badgePanel = document.querySelector('.garden-badges');
+  if (badgePanel) badgePanel.outerHTML = renderGardenBadges(after);
+  const earned = after.filter((badge,index) => badge.earned && !before[index].earned);
+  document.getElementById('flowerbed-status').textContent = saved ?
+    `${animal.name}成為你的花園朋友了！${earned.length ? ' 獲得徽章「'+earned.map(badge=>badge.name).join('、')+'」。' : ''}` : '目前無法儲存花園。';
+}
+
+function toggleGardenAnimal(id) {
+  const animal = gardenAnimalProgress(db.garden,day()).animals.find(item => item.id === id);
+  if (!animal?.collected || !cloudReady) return;
+  const saved = saveFlowerbedChoice('show-'+id,animal.visiting ? -1 : 1);
+  redrawFlowerbed(`[data-animal-action="${id}"]`);
+  document.getElementById('flowerbed-status').textContent = saved ?
+    (animal.visiting ? `${animal.name}去休息一下。` : `${animal.name}回花園囉！`) : '目前無法儲存花園。';
+}
+
+function greetGardenAnimal(button,id) {
+  const animal = GARDEN_ANIMALS.find(item => item.id === id);
+  if (animal) flowerbedReaction(button,animal.reaction,'translateY(-9px) rotate(8deg) scale(1.09)');
+}
 
 function gardenDecorationArt(id) {
   const shapes = {
@@ -167,10 +221,10 @@ function flowerbedVisitorArt(id) {
   </svg>`;
 }
 
-function renderFlowerbed(progress) {
+function renderFlowerbed(progress,rewards = gardenRewardSnapshot(progress)) {
   const bed = mergeFlowerbeds(db.garden?.flowerbed);
   const visitors = flowerbedChallenges(db.garden,day());
-  const expedition = gardenExpedition(db.garden,day());
+  const {expedition,wildlife} = rewards;
   const lightIndex = bed.choices['scene-light']?.value ?? 0;
   const decorations = GARDEN_DECORATIONS.filter(item => expedition.stars >= item.weeks && bed.choices['decor-'+item.id]?.value !== -1);
   const available = progress.target.available;
@@ -221,6 +275,7 @@ function renderFlowerbed(progress) {
       ${editing?'<span class="flowerbed-planting-area" aria-hidden="true"></span>':''}
       ${plantsHtml}
       ${visiting.map(visitor => `<button type="button" class="flowerbed-buddy flowerbed-motion-layer flowerbed-buddy-${visitor.id}" onclick="greetFlowerbedVisitor(this,'${visitor.id}')" aria-label="跟${visitor.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true">${flowerbedVisitorArt(visitor.id)}</span>${sparkle}</button>`).join('')}
+      ${wildlife.animals.filter(animal=>animal.visiting).map(animal=>`<button type="button" class="habitat-buddy" style="--animal-x:${animal.x}%;--animal-y:${animal.y}%" onclick="greetGardenAnimal(this,'${animal.id}')" aria-label="跟${animal.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true">${animal.icon}</span>${sparkle}</button>`).join('')}
     </div>
     <div class="flowerbed-caption">
       <p id="flowerbed-status" role="status">${status}</p>
@@ -231,6 +286,7 @@ function renderFlowerbed(progress) {
       ${moving?'<button type="button" onclick="removeFlowerbedPlant()">收回這株花</button>':''}
     </div>`:''}
     ${renderGardenExpedition(expedition,bed)}
+    ${renderGardenAnimals(wildlife)}
     <h4>訪客圖鑑</h4>
     <p class="flowerbed-guide">${bed.started?'每項任務中，同一個字只計一次。達標後就能邀請訪客。':'放入第一株花後，隔天開始累計挑戰。'}</p>
     <div class="flowerbed-visitors">${visitors.map(visitor => `
@@ -246,8 +302,10 @@ function renderFlowerbed(progress) {
 function redrawFlowerbed(focusSelector) {
   const current = document.querySelector('.flowerbed');
   const decorationsOpen = current.querySelector('.garden-decoration-list')?.open;
+  const animalsOpen = current.querySelector('.garden-animal-section')?.open;
   current.outerHTML = renderFlowerbed(gardenProgress(db.garden,day()));
   if (decorationsOpen) document.querySelector('.garden-decoration-list').open = true;
+  if (animalsOpen || focusSelector?.includes('data-animal-action')) document.querySelector('.garden-animal-section').open = true;
   document.querySelector('.flowerbed '+focusSelector)?.focus({preventScroll:true});
 }
 
