@@ -1,4 +1,12 @@
 const CARD_REVIEW=/* CARD_REVIEW_DATA */;
+const illustratedExpansionWords = new Set(/* EXPANSION_ART_WORDS */);
+
+function expansionArt(card, eager) {
+  const word = String(card.word || '').trim().toLowerCase();
+  if (!illustratedExpansionWords.has(word) || (card.emoji && card.emoji !== '📘')) return '';
+  const src = `assets/expansion-art/${encodeURIComponent(word)}.webp`;
+  return `<img class="concept-illustration expansion-illustration" src="${esc(src)}" alt="" width="256" height="164" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`;
+}
 const REVIEW_LOWER=new Map();for(const [word,entry] of Object.entries(CARD_REVIEW))if(!REVIEW_LOWER.has(word.toLowerCase()))REVIEW_LOWER.set(word.toLowerCase(),entry);
 function reviewedEntry(word){word=String(word||'').trim();const key=word.toLowerCase();if(Object.hasOwn(CARD_REVIEW,word))return CARD_REVIEW[word];if(Object.hasOwn(CARD_REVIEW,key))return CARD_REVIEW[key];return REVIEW_LOWER.get(key)}
 function cardMeaning(card){const review=reviewedEntry(card.word);return review&&(!card.zh||card.zh===review.originalZh)?review.zh:card.zh}
