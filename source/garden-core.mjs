@@ -69,8 +69,8 @@ export const GARDEN_ANIMALS = [
   {id:'lan-lan', name:'藍藍', image:'assets/lan-lan.webp', food:'藍莓點心', foodIcon:'🫐', cost:36, x:65, y:78, reaction:'藍藍抱著小被子，開心地朝你揮手！'},
   {id:'mian-mian', name:'趴趴兔', feedKey:'feed-mian-mian-v2', food:'苜蓿點心', foodIcon:'☘️', cost:48, x:31, y:90, reaction:'趴趴兔蹦了一下，垂耳朵也跟著晃了晃！'},
   {id:'fen-fen', name:'粉粉', image:'assets/fen-fen.webp', feedKey:'feed-fen-fen-v3', food:'星星點心', foodIcon:'⭐', cost:72, x:43, y:84, reaction:'粉粉抱著小被子，笑著揮揮手！'},
-  {id:'share-bear', name:'Share Bear', colorLabel:'紫色', food:'愛心棒棒糖', foodIcon:'🍭', cost:96, x:25, y:70, reaction:'Share Bear 伸出雙手，想和你分享甜點！'},
-  {id:'hopeful-heart-bear', name:'Hopeful Heart Bear', colorLabel:'粉色', food:'彩虹心餅乾', foodIcon:'🌈', cost:120, x:69, y:72, reaction:'Hopeful Heart Bear 張開雙手，給你一個大大的擁抱！'}
+  {id:'share-bear', name:'Share Bear', food:'愛心棒棒糖', foodIcon:'🍭', cost:96, x:25, y:70, reaction:'Share Bear 伸出雙手，想和你分享甜點！'},
+  {id:'hopeful-heart-bear', name:'Hopeful Bear', food:'彩虹心餅乾', foodIcon:'🌈', cost:120, x:69, y:72, reaction:'Hopeful Bear 張開雙手，給你一個大大的擁抱！'}
 ];
 
 const earlierAnimalPurchases = [
@@ -84,7 +84,7 @@ export function gardenAnimalFeedKey(animal) {
 }
 
 export const CORRECT_WORDS_PER_FOOD = 5;
-export const DAILY_FOOD_LIMIT = 2;
+export const DAILY_FOOD_LIMIT = 3;
 // Keep food earned before the new rules took effect.
 export const NEW_FOOD_RULES_DAY = '2026-12-17';
 

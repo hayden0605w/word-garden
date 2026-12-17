@@ -54,7 +54,7 @@ function gardenCreatureArt(creature,portrait=false) {
 }
 
 function gardenAnimalHeading(animal) {
-  return `<h4><span aria-hidden="true">${gardenCreatureArt(animal,true)}</span> ${animal.name}${animal.colorLabel?` <small>${animal.colorLabel}</small>`:''}</h4>`;
+  return `<h4><span aria-hidden="true">${gardenCreatureArt(animal,true)}</span> ${animal.name}</h4>`;
 }
 
 function renderGardenMissionAnimal(visitor,started) {
