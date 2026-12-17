@@ -106,7 +106,7 @@ for (const [answers, continueAction] of [
   [['blu', 'blue'], 'rate(1)">提示後想起來了'],
   [['blu', 'blou'], 'rate(0)">等一下再練一次']
 ]) {
-  let plays = 0;
+  const plays = [];
   const nodes = Object.fromEntries(['answer','garden-keyboard','keyboard-mode','feedback','actions'].map(id => [id, {
     innerHTML: '',
     insertAdjacentHTML(where, html) { this.innerHTML += html; }
@@ -123,7 +123,7 @@ for (const [answers, continueAction] of [
   Object.assign(ctx, {
     checked: false, usedLetterHint: false, current: {word:'blue', zh:'藍色'},
     cardMeaning: card => card.zh,
-    speak() { plays++; },
+    speak(...args) { plays.push(args); },
     document: {getElementById: id => nodes[id], querySelectorAll: () => keys}
   });
 
@@ -146,7 +146,7 @@ for (const [answers, continueAction] of [
     assert(!nodes.feedback.innerHTML.includes('answer-word'));
     assert(!nodes.feedback.innerHTML.includes('phonics-help'));
     assert(!nodes.feedback.innerHTML.includes('The sky is blue today.'));
-    assert.equal(plays, 0);
+    assert.equal(plays.length, 0);
     ctx.enterGardenKey('enter');
     assert.equal(ctx.checked, false);
     nodes.answer.value = answers[1];
@@ -160,9 +160,76 @@ for (const [answers, continueAction] of [
   assert.match(nodes.feedback.innerHTML, />blue</);
   assert.match(nodes.feedback.innerHTML, /The sky is blue today\./);
   assert(nodes.actions.innerHTML.includes(continueAction));
-  assert.equal(plays, 1);
+  assert.deepEqual(plays, [['blue',false,'The sky is blue today.']]);
 }
 console.log('PASS: 1211 catalog entries; '+Object.keys(data).length+' complete sound hints; segments, exceptions, abbreviations, interactive cues, safe fallback and retry flow');
+
+const recordings = [];
+const utterances = [];
+class WordAudio {
+  constructor(url) { this.url = url; recordings.push(this); }
+  play() { this.onplaying?.(); return Promise.resolve(); }
+  pause() { this.onpause?.(); }
+  end() { this.ended = true; this.onpause?.(); this.onended?.(); }
+}
+const speechSynthesis = {
+  getVoices: () => [],
+  speak: utterance => utterances.push(utterance),
+  cancel() {}
+};
+const wordSpeech = vm.createContext({
+  Audio:WordAudio, setTimeout, clearTimeout, speechSynthesis, window:{speechSynthesis},
+  SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
+  catalogData:{words:[{word:'stroll',expanded:true,audioReady:false}]},
+  document:{getElementById:()=>null}, console:{warn() {}}
+});
+vm.runInContext('let speechRequest=0, playingAudio=null;' +
+  template.slice(template.indexOf('let audioStatusTimer='),template.indexOf('let navigationId=')),wordSpeech);
+wordSpeech.audioStatus = () => {};
+wordSpeech.lookupAudio = async word => [{url:`/audio/${word}.mp3`}];
+const phrase = 'The sky is blue today.';
+async function beginWordRecording(example) {
+  const finished = wordSpeech.speak('blue',false,example);
+  await new Promise(setImmediate);
+  return {finished,audio:recordings.at(-1)};
+}
+const wordPlayback = await beginWordRecording(phrase);
+assert.equal(wordPlayback.audio.url,'/audio/blue.mp3');
+assert.deepEqual(utterances,[]);
+wordPlayback.audio.end();
+await wordPlayback.finished;
+assert.deepEqual(utterances.map(utterance=>utterance.text),[phrase]);
+assert.equal(utterances.at(-1).lang,'en-US');
+
+await wordSpeech.speak('stroll',false,'Let’s stroll by the river.');
+assert.equal(utterances.at(-1).text,'stroll');
+utterances.at(-1).onend();
+assert.equal(utterances.at(-1).text,'Let’s stroll by the river.');
+
+const interruptedWord = await beginWordRecording(phrase);
+const endedAfterStop = interruptedWord.audio.onended;
+wordSpeech.stopPronunciation();
+endedAfterStop();
+await interruptedWord.finished;
+assert.equal(utterances.length,3);
+
+await wordSpeech.speak('stroll',false,'Let’s stroll by the river.');
+wordSpeech.stopPronunciation();
+utterances.at(-1).onend();
+assert.equal(utterances.length,4);
+
+const manualReplay = await beginWordRecording();
+manualReplay.audio.end();
+await manualReplay.finished;
+assert.equal(utterances.length,4);
+
+const brokenRecording = await beginWordRecording(phrase);
+brokenRecording.audio.onerror();
+await brokenRecording.finished;
+assert.equal(utterances.at(-1).text,'blue');
+utterances.at(-1).onend();
+assert.equal(utterances.at(-1).text,phrase);
+console.log('PASS: answer plays word then English example, with fallback, replay and cancellation');
 
 const audioInstances = [];
 const playbackTimers = new Map();

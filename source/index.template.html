@@ -340,8 +340,78 @@ function audioStatus(message,duration=4500){clearAudioStatus();const box=documen
 function stopPronunciation(){speechRequest++;if(playingAudio){playingAudio.pause();playingAudio=null}if('speechSynthesis'in window)speechSynthesis.cancel();clearAudioStatus()}
 function safeHttps(value){try{let url=new URL(value.startsWith('//')?'https:'+value:value);return url.protocol==='https:'?url.href:null}catch{return null}}
 let staticPronunciations=null;async function lookupAudio(word){const key=word.toLowerCase();if(pronunciationCache.has(key))return pronunciationCache.get(key);if(!staticPronunciations){const response=await fetch(new URL('assets/pronunciations.json',document.baseURI),{cache:'no-cache'});if(!response.ok)throw Error('audio unavailable');staticPronunciations=await response.json()}const record=Object.hasOwn(staticPronunciations,key)?staticPronunciations[key]:null;if(!record)throw Error('no recording');const clips=[{...record,url:new URL(record.url,document.baseURI).href}];pronunciationCache.set(key,clips);return clips}
-function fallbackSpeech(word,slow,request,reason='connection'){if(request!==speechRequest)return;audioStatus(reason==='no recording'?'🔊 播放中':reason==='NotAllowedError'?'瀏覽器阻擋播放，請再按一次發音。':'字典連線或音檔播放失敗，改用裝置語音。');if(!('speechSynthesis'in window)){audioStatus('此單字暫時無法發音，請稍後重試。');return}let u=new SpeechSynthesisUtterance(word);u.lang='en-US';u.rate=slow?.55:.8;let voice=speechSynthesis.getVoices().find(v=>v.lang==='en-US');if(voice)u.voice=voice;u.onend=u.onerror=()=>{if(request===speechRequest)clearAudioStatus()};speechSynthesis.speak(u)}
-async function speak(word,slow=false){stopPronunciation();const request=++speechRequest;const card=catalogData?.words.find(entry=>entry.word===word);if(card?.expanded&&!card.audioReady){fallbackSpeech(word,slow,request,'no recording');return}audioStatus('正在載入已保存的發音…',0);try{const clips=await lookupAudio(word);let lastError;for(const entry of clips){if(request!==speechRequest)return;const audio=new Audio(entry.url);playingAudio=audio;audio.playbackRate=slow?.75:1;audio.preservesPitch=true;const finish=()=>{if(request===speechRequest){if(playingAudio===audio)playingAudio=null;clearAudioStatus()}};audio.onended=finish;audio.onpause=finish;try{await new Promise((resolve,reject)=>{let timer=setTimeout(()=>{audio.pause();reject(Error('audio timeout'))},20000);audio.onplaying=()=>{clearTimeout(timer);resolve()};audio.onerror=()=>{clearTimeout(timer);finish();reject(Error('audio failed'))};audio.play().catch(e=>{clearTimeout(timer);reject(e)})});if(request!==speechRequest){audio.pause();return}audioStatus('🔊 播放中',0);return}catch(error){audio.pause();lastError=error;if(error.name==='NotAllowedError')break}}throw lastError||Error('no recording')}catch(error){console.warn('Dictionary pronunciation:',error.name,error.message);fallbackSpeech(word,slow,request,error.name==='NotAllowedError'?error.name:error.message)}}
+function fallbackSpeech(word,slow,request,reason='connection',onEnd){
+  if(request!==speechRequest)return;
+  audioStatus(reason==='no recording'?'🔊 播放中':reason==='NotAllowedError'?'瀏覽器阻擋播放，請再按一次發音。':'字典連線或音檔播放失敗，改用裝置語音。');
+  if(!('speechSynthesis'in window)){audioStatus('發音暫時無法播放，請稍後重試。');return}
+  const utterance=new SpeechSynthesisUtterance(word);
+  utterance.lang='en-US';
+  utterance.rate=slow?.55:.8;
+  const voice=speechSynthesis.getVoices().find(voice=>voice.lang==='en-US');
+  if(voice)utterance.voice=voice;
+  utterance.onend=()=>{
+    if(request!==speechRequest)return;
+    clearAudioStatus();
+    onEnd?.();
+  };
+  utterance.onerror=()=>{if(request===speechRequest)clearAudioStatus()};
+  speechSynthesis.speak(utterance);
+}
+async function speak(word,slow=false,example){
+  stopPronunciation();
+  const request=++speechRequest;
+  const afterWord=example?()=>fallbackSpeech(example,false,request,'no recording'):undefined;
+  const card=catalogData?.words.find(entry=>entry.word===word);
+  if(card?.expanded&&!card.audioReady){fallbackSpeech(word,slow,request,'no recording',afterWord);return}
+  audioStatus('正在載入已保存的發音…',0);
+  try{
+    const clips=await lookupAudio(word);
+    let lastError;
+    for(const entry of clips){
+      if(request!==speechRequest)return;
+      const audio=new Audio(entry.url);
+      playingAudio=audio;
+      audio.playbackRate=slow?.75:1;
+      audio.preservesPitch=true;
+      let completed;
+      try{
+        completed=await new Promise((resolve,reject)=>{
+          const finish=(settle,value)=>{
+            clearTimeout(timer);
+            audio.onplaying=audio.onended=audio.onpause=audio.onerror=null;
+            settle(value);
+          };
+          const timer=setTimeout(()=>finish(reject,Error('audio timeout')),20000);
+          audio.onplaying=()=>{
+            clearTimeout(timer);
+            if(request===speechRequest)audioStatus('🔊 播放中',0);
+          };
+          audio.onended=()=>finish(resolve,true);
+          audio.onpause=()=>{if(!audio.ended)finish(resolve,false)};
+          audio.onerror=()=>finish(reject,Error('audio failed'));
+          audio.play().catch(error=>finish(reject,error));
+        });
+      }catch(error){
+        audio.pause();
+        if(request!==speechRequest)return;
+        playingAudio=null;
+        lastError=error;
+        if(error.name==='NotAllowedError')break;
+        continue;
+      }
+      if(request!==speechRequest)return;
+      playingAudio=null;
+      clearAudioStatus();
+      if(completed)afterWord?.();
+      return;
+    }
+    throw lastError||Error('no recording');
+  }catch(error){
+    if(request!==speechRequest)return;
+    console.warn('Dictionary pronunciation:',error.name,error.message);
+    fallbackSpeech(word,slow,request,error.name==='NotAllowedError'?error.name:error.message,afterWord);
+  }
+}
 let navigationId=0;async function go(p){const request=++navigationId;stopPronunciation();page=p;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='study'){let synced=true;if(gistConfig){app.innerHTML='<div class="practice panel empty" role="status">☁ 正在同步最新字卡與進度…</div>';try{synced=await syncBeforeStudy()}catch{synced=false}}if(request!==navigationId||page!=='study')return;start();if(!synced)app.insertAdjacentHTML('afterbegin','<p role="status" style="text-align:center">⚠ 暫時無法完成同步，這回使用本機字卡；進度會保留並稍後重試。</p>');return}render()}document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
 function render(){if(page==='home'){let n=due().length,learned=db.cards.filter(c=>c.reps>0).length,today=db.history[day()]||0;app.innerHTML=`<section class="welcome"><div><div class="eyebrow">GROW A LITTLE EVERY DAY</div><h1>嗨，小小單字探險家！</h1><p>聽一聽、拼一拼，讓記憶慢慢發芽。</p></div><div class="date">☀️ ${new Date().toLocaleDateString('zh-TW',{month:'long',day:'numeric',weekday:'long'})}</div></section><div class="layout"><div><section class="panel hero"><span class="tag">🌱 ${studyLimit()==='all'?'完成所有到期字卡':'每回合 '+studyLimit()+' 張字卡'}</span><h2>${n?'今天也來種下<br>一點新記憶吧。':'太棒了，花園照顧好了！'}</h2><p>${n?`有 ${n} 張字卡等你探索。<br>先複習快忘記的，再認識新朋友。`:'今天的複習完成了，也可以自由練習。'}</p>${studyLimitControl()}<br><br><button class="primary" onclick="go('study')">${n?'開始今日練習':'再練習一回'}　→</button><a class="garden-jump" href="#garden-title">到花園走走 ↓</a><div class="art garden-hero-plant">${plantArt(gardenProgress(db.garden,day()).target.index,gardenProgress(db.garden,day()).target.stage)}</div></section><div class="stats"><div class="stat"><b>${n}<small style="font-size:13px"> 張</small></b><span>等待複習</span></div><div class="stat"><b>${today}<small style="font-size:13px"> 次</small></b><span>今日練習</span></div><div class="stat"><b>${learned}<small style="font-size:13px"> 個</small></b><span>已探索單字</span></div></div><h2>我的單字收藏 <small style="font-size:12px;color:#879080">　持續長大的知識花園</small></h2><div class="collection"><div class="tile">🏕️</div><div><strong>我的學習字卡</strong><p>從內建字庫挑選，累積自己的單字花園</p><span class="tag">${db.cards.length} 張字卡</span></div><button onclick="go('cards')">打開收藏 →</button></div></div><aside class="panel side">${gardenSidebar()}</aside></div>${gardenSection()}`}else if(page==='cards')renderCards();else if(page==='catalog')renderCatalog()}
 function studyLimit(){try{const value=localStorage.getItem('wordgarden-round-size');return ['5','10','all'].includes(value)?value:'10'}catch{return '10'}}function setStudyLimit(value){if(!['5','10','all'].includes(value))return;try{localStorage.setItem('wordgarden-round-size',value)}catch{}if(page==='home')render()}function studyLimitControl(){const value=studyLimit();return `<label for="round-size">每回合字卡數</label><select id="round-size" onchange="setStudyLimit(this.value)"><option value="5" ${value==='5'?'selected':''}>5 張</option><option value="10" ${value==='10'?'selected':''}>10 張</option><option value="all" ${value==='all'?'selected':''}>全部到期字卡</option></select>`}
@@ -393,7 +463,7 @@ function check(){
   feedback.insertAdjacentHTML('beforeend', cardExampleHtml(current, true));
   feedback.insertAdjacentHTML('beforeend', phonicsHtml(current.word, true));
   placePhonicsAid();
-  speak(current.word);
+  speak(current.word,false,cardExample(current)?.en);
 }
 function rate(grade){if(!checked)return;if(!db.cards.some(c=>c.id===current.id)){audioStatus('這張卡已在另一個裝置刪除。');next();return}checked=false;let mins=60000;if(grade===0){current.interval=0;current.due=Date.now()+10*mins;if(queue.length<8){queue.push(current.id);total++}}else{current.reps++;current.interval=grade===1?1:current.interval?Math.max(3,Math.round(current.interval*2.3)):1;current.due=Date.now()+current.interval*86400000}db.history[day()]=(db.history[day()]||0)+1;rewardGardenPractice(current.word,grade);save();done++;next()}
 function renderCards(q=''){app.innerHTML=`<div class="eyebrow">YOUR WORD COLLECTION</div><h1>字卡收藏</h1><p>每個新單字，都是一顆小種子。可以持續新增，也可以備份帶走。</p><div class="toolbar"><input id="search" placeholder="搜尋英文或中文" aria-label="搜尋字卡" value="${esc(q)}"><button class="primary" onclick="go('catalog')">📚 從內建字庫加入</button><button onclick="openCatalogPaste()">貼上單字清單</button><button onclick="openEditor()">＋ 自訂字卡</button><button onclick="backup()">匯出備份</button><button onclick="document.getElementById('importer').click()">匯入備份</button></div><p style="font-size:12px">複習安排：不熟 → 10 分鐘；有點難 → 1 天；記住了 → 1 天、3 天、約 7 天，之後逐步拉長。答錯會在本回合再練。</p><div id="cardlist" class="cards"></div>`;document.getElementById('search').oninput=e=>list(e.target.value);list(q)}function list(q){let cards=db.cards.filter(c=>(c.word+cardMeaning(c)).toLowerCase().includes(q.toLowerCase()));document.getElementById('cardlist').innerHTML=cards.length?cards.map(c=>`<div class="panel mini"><button type="button" class="icon card-audio-image" data-speak="${c.id}" aria-label="播放 ${esc(c.word)} 的發音">${art(c)}</button><button type="button" class="card-audio-word" data-speak="${c.id}">${esc(c.word)}</button><p>${zhText(cardMeaning(c))}</p>${cardExampleHtml(c)}<small>${!c.reps?'新朋友':c.due<=Date.now()?'可以複習了':`下次：${new Date(c.due).toLocaleDateString('zh-TW')}`}</small><div style="margin-top:12px"><button data-speak="${c.id}">🔊 發音</button><button data-edit="${c.id}">編輯</button><button data-delete="${c.id}" aria-label="刪除 ${esc(c.word)}">×</button></div></div>`).join(''):'<p>還找不到這個單字，新增一張吧！</p>';document.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>speak(db.cards.find(c=>c.id===b.dataset.speak).word));document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(b.dataset.edit));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(confirm('確定刪除這張字卡和它的學習進度？')){db.cards=db.cards.filter(c=>c.id!==b.dataset.delete);save();list(q)}})}
