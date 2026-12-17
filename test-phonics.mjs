@@ -26,7 +26,7 @@ assert.deepEqual(data.nine.segments.map(part => part.ipa), ['n','aɪ','n','']);
 assert.equal(data['a.m.'].kind,'abbreviation');assert.equal(data['mr.'].segments.length,1);assert.equal(data['t-shirt'].segments[0].cue,'這裡唸字母名稱。');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const expansion = JSON.parse(fs.readFileSync('source/phonics-expansion.json', 'utf8'));
-const ctx={esc,zhText:esc,document:{getElementById(){return null}},checked:false,current:null};
+const ctx={esc,zhText:esc,reviewedWord:()=>undefined,document:{getElementById(){return null}},checked:false,current:null};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('source/phonics-client.js','utf8')
   .replace('/* PHONICS_DATA */',JSON.stringify(bundle))
@@ -88,8 +88,17 @@ vm.runInContext(fs.readFileSync('source/card-examples.js','utf8')
   .replace('/* CARD_EXAMPLE_DATA */',JSON.stringify(exampleRows)),ctx);
 assert.equal(ctx.cardExample({word:'my'}).en,'This is my blue bag.');
 assert.notEqual(ctx.cardExample({word:'May'}).en,ctx.cardExample({word:'may'}).en);
-assert.equal(ctx.cardExample({word:'river',example:{en:'',zh:''}}),undefined);
+assert.equal(ctx.cardExample({word:'false'}).en,ctx.cardExample({word:'FALSE'}).en);
+for (const card of catalog.words) assert(ctx.cardExample(card)?.zh, `${card.word} is missing a bilingual example`);
+assert.equal(ctx.cardExample({word:'river',example:{en:'',zh:''}}).en,ctx.cardExample({word:'river'}).en);
 assert(ctx.cardExampleHtml({word:'river',example:{en:'<b>River</b>',zh:'河流'}}).includes('&lt;b&gt;'));
+const revealedExample = ctx.cardExampleHtml({word:'river'},true);
+assert(revealedExample.includes('example-meaning'));
+assert(!revealedExample.includes('<details'));
+assert.equal(ctx.hasRequiredExample('my',undefined),true);
+assert.equal(ctx.hasRequiredExample('hello there',undefined),false);
+assert.equal(ctx.hasRequiredExample('hello there',{en:'Hello there!',zh:''}),false);
+assert.equal(ctx.hasRequiredExample('hello there',{en:'Hello there!',zh:'你好！'}),true);
 vm.runInContext(keyboardFunctions + answerFunctions, ctx);
 
 for (const [answers, continueAction] of [

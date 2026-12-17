@@ -1,12 +1,19 @@
 const builtInExamples = new Map(/* CARD_EXAMPLE_DATA */);
+const capitalizedExampleWords = new Map();
+for (const word of builtInExamples.keys()) {
+  const lower = word.toLowerCase();
+  if (word !== lower) capitalizedExampleWords.set(lower,word);
+}
 
 function builtInCardExample(word) {
   const key = String(word || '').trim();
-  return builtInExamples.get(key) ?? builtInExamples.get(reviewedWord(key) ?? key.toLowerCase());
+  const lower = key.toLowerCase();
+  return builtInExamples.get(key) ?? builtInExamples.get(reviewedWord(key) ?? lower) ??
+    builtInExamples.get(capitalizedExampleWords.get(lower));
 }
 
 function cardExample(card) {
-  const example = card.example ?? builtInCardExample(card.word);
+  const example = card.example?.en ? card.example : builtInCardExample(card.word);
   return example?.en ? example : undefined;
 }
 
@@ -19,7 +26,7 @@ function cardExampleHtml(card, answer = false) {
   const sentence = `<p class="example-sentence" lang="en-US">${en}</p>`;
   if (answer) return `<aside class="card-example answer-example" aria-label="例句">
     <div class="example-top">${sentence}${sound}</div>
-    ${translation ? `<details><summary>中文意思</summary>${translation}</details>` : ''}
+    ${translation}
   </aside>`;
   return `<details class="card-example"><summary>例句</summary>${sentence}${translation}${sound}</details>`;
 }
@@ -38,6 +45,10 @@ function exampleFromForm(word) {
   const example = normalizeCardExample({en:document.getElementById('card-example-en').value,
     zh:document.getElementById('card-example-zh').value});
   const builtIn = builtInCardExample(word);
-  if ((!example.en && !builtIn) || (example.en === builtIn?.en && example.zh === builtIn?.zh)) return undefined;
+  if (!example.en || (example.en === builtIn?.en && example.zh === builtIn?.zh)) return undefined;
   return example;
+}
+
+function hasRequiredExample(word,example) {
+  return (!example && !!builtInCardExample(word)) || !!(example?.en && example.zh);
 }

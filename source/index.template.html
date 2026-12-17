@@ -81,7 +81,7 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
 .flowerbed h3,.flowerbed h4{margin:0}
 .flowerbed h4{margin-top:18px}
 .flowerbed .flowerbed-guide,.flowerbed-caption p{font-size:14px;margin:6px 0 10px}
-.flowerbed-edit,.flowerbed-edit-actions button,.flowerbed-motion,.flowerbed-palette button,.flowerbed-visitor button{padding:9px 13px;font-size:13px}
+.flowerbed-edit,.flowerbed-edit-actions button,.flowerbed-motion,.flowerbed-palette button{padding:9px 13px;font-size:13px}
 .flowerbed-edit{background:#e6edda;white-space:nowrap}
 .flowerbed-edit[aria-expanded=true]{background:#285c45;color:white}
 .flowerbed button:focus-visible{outline:3px solid #285c45;outline-offset:2px}
@@ -159,10 +159,6 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
 }
 .flowerbed-art{display:block}
 .flowerbed-plot .flowerbed-art{width:100%}
-.flowerbed-plot .garden-plant-art{
-  width:100%;transform-origin:50% 90%;
-  animation:flowerbed-sway 5.8s ease-in-out var(--plant-delay) infinite alternate;
-}
 .flowerbed-plot[aria-pressed=true]{outline:2px dashed #416b49;background:#ffffec36}
 .flowerbed-buddy{
   position:absolute;z-index:3;display:grid;place-items:center;
@@ -170,8 +166,7 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
   line-height:1;touch-action:manipulation;
 }
 .flowerbed-buddy:disabled{opacity:1;pointer-events:none}
-.flowerbed-buddy .flowerbed-art,.flowerbed-critter{width:100%;display:block;pointer-events:none}
-.flowerbed-critter{overflow:visible}
+.flowerbed-buddy .flowerbed-art{width:100%;display:block;pointer-events:none}
 .flowerbed-buddy:focus-visible,.flowerbed-buddy:focus-visible .flowerbed-motion-layer{animation-play-state:paused}
 @media (hover:hover){
   .flowerbed-buddy:hover,.flowerbed-buddy:hover .flowerbed-motion-layer{animation-play-state:paused}
@@ -180,11 +175,6 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
   left:19%;top:31%;translate:-50% -50%;width:clamp(54px,7.3%,80px);
   animation:flowerbed-butterfly-path 11.4s ease-in-out infinite;
 }
-.butterfly-wing{
-  transform-origin:54px 56px;
-  animation:flowerbed-wingbeat .28s ease-in-out infinite alternate;
-}
-.butterfly-wing-right{animation-delay:-.035s}
 .flowerbed-perch{
   top:41%;right:-2%;width:19%;height:8px;
   border-radius:10px 0 0 10px;background:#9a7d55;box-shadow:inset 0 -2px #806943;
@@ -200,36 +190,11 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
   left:86%;top:41%;translate:-50% -82%;
   animation:flowerbed-bird-path var(--bird-pace) ease-in-out infinite;
 }
-.flowerbed-buddy-bird .flowerbed-critter{animation:flowerbed-bird-face var(--bird-pace) step-end infinite}
-.bird-wing,.bird-far-wing{
-  transform-origin:58px 50px;
-  animation:flowerbed-bird-wing var(--bird-pace) ease-in-out infinite;
-}
-.bird-far-wing{opacity:0;transform-origin:55px 51px;animation-name:flowerbed-bird-far-wing}
-.bird-feet{transform-origin:58px 68px;animation:flowerbed-bird-feet var(--bird-pace) ease-in-out infinite}
-.bird-tail{transform-origin:37px 59px;animation:flowerbed-bird-tail var(--bird-pace) ease-in-out infinite}
-.bird-head{transform-origin:70px 42px;animation:flowerbed-bird-head var(--bird-pace) ease-in-out infinite}
 .flowerbed-buddy-rabbit{
   --rabbit-pace:14.4s;
   left:19%;bottom:0;translate:-50% 0;width:clamp(58px,8%,86px);
   animation:flowerbed-rabbit-track var(--rabbit-pace) linear infinite;
 }
-.rabbit-facing{
-  transform-origin:56px 50px;
-  animation:flowerbed-rabbit-face var(--rabbit-pace) step-end infinite;
-}
-.rabbit-body{
-  transform-origin:55px 87px;
-  animation:flowerbed-rabbit-bound var(--rabbit-pace) ease-out infinite;
-}
-.rabbit-shadow{transform-origin:55px 91px;animation:flowerbed-rabbit-shadow var(--rabbit-pace) ease-out infinite}
-.rabbit-ear{transform-origin:71px 45px;animation:flowerbed-rabbit-ears var(--rabbit-pace) ease-in-out infinite}
-.rabbit-head{transform-origin:65px 61px;animation:flowerbed-rabbit-head var(--rabbit-pace) ease-in-out infinite}
-.rabbit-hindfoot,.rabbit-forefoot{
-  transform-origin:45px 78px;
-  animation:flowerbed-rabbit-feet var(--rabbit-pace) ease-in-out infinite;
-}
-.rabbit-forefoot{transform-origin:68px 76px;animation-name:flowerbed-rabbit-forefoot}
 .flowerbed-sparkles{
   position:absolute;top:19%;left:50%;width:0;height:0;opacity:0;pointer-events:none;
   color:#fff4bd;text-shadow:0 1px 3px #a26a2e91;
@@ -240,14 +205,8 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
 .flowerbed-caption{min-height:42px;margin-top:4px}
 .flowerbed-caption p{color:#526449;margin:0;line-height:1.45}
 .flowerbed-motion{min-height:40px;background:transparent;white-space:nowrap}
-.flowerbed-visitor button:disabled{color:#52745f;background:#edf3e8}
-.flowerbed-visitors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.flowerbed-visitor{background:#fff;border:1px solid #e1e6d9;border-radius:16px;padding:12px}
-.flowerbed-visitor p{margin:8px 0;font-size:13px}
-.flowerbed-visitor button{min-height:40px}
 .flowerbed-scene[data-paused=true] :is(.flowerbed-cloud,.garden-plant-art,.flowerbed-motion-layer){animation-play-state:paused}
 @keyframes flowerbed-drift{to{transform:translateX(clamp(14px,4vw,50px))}}
-@keyframes flowerbed-sway{from{transform:rotate(-2.4deg)}to{transform:rotate(3.2deg)}}
 @keyframes flowerbed-butterfly-path{
   0%,100%{left:19%;top:31%;rotate:-9deg}
   14%{left:27%;top:26%;rotate:15deg}
@@ -257,10 +216,6 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
   62%{left:41%;top:32%;rotate:-18deg}
   75%{left:31%;top:44%;rotate:-15deg}
   86%{left:25%;top:37%;rotate:-7deg}
-}
-@keyframes flowerbed-wingbeat{
-  from{transform:scaleX(1)}
-  to{transform:scaleX(.24) skewY(10deg)}
 }
 @keyframes flowerbed-bird-path{
   0%,24%,79%,100%{left:86%;top:41%;rotate:0deg}
@@ -275,34 +230,6 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
 @keyframes flowerbed-bird-face{
   0%,93%{transform:scaleX(-1)}
   53%{transform:scaleX(1)}
-}
-@keyframes flowerbed-bird-wing{
-  0%,26%,80%,100%{transform:none}
-  31%,38%,45%,54%,62%,72%,77%{transform:rotate(65deg) scaleX(1.2)}
-  34%,42%,50%,58%,66%,75%{transform:rotate(-35deg) scaleX(1.13)}
-  68%{transform:rotate(14deg) scaleX(1.27)}
-}
-@keyframes flowerbed-bird-far-wing{
-  0%,26%,80%,100%{transform:scale(.24);opacity:0}
-  31%,38%,45%,54%,62%,72%,77%{transform:rotate(10deg);opacity:1}
-  34%,42%,50%,58%,66%,75%{transform:rotate(-64deg) scaleY(.82);opacity:1}
-  68%{transform:rotate(-27deg);opacity:1}
-}
-@keyframes flowerbed-bird-feet{
-  0%,27%,77%,100%{transform:none}
-  33%,70%{transform:translateY(-6px) rotate(-38deg) scaleY(.55)}
-}
-@keyframes flowerbed-bird-tail{
-  0%,8%,13%,26%,82%,100%{transform:none}
-  10%,92%{transform:rotate(13deg)}
-  36%,60%{transform:rotate(-10deg)}
-  77%{transform:rotate(17deg)}
-}
-@keyframes flowerbed-bird-head{
-  0%,7%,13%,18%,26%,80%,87%,93%,100%{transform:none}
-  10%,90%{transform:rotate(-15deg)}
-  21%{transform:rotate(24deg)}
-  39%,65%{transform:rotate(-5deg)}
 }
 @keyframes flowerbed-rabbit-track{
   0%,12%,80%,100%{left:19%}
@@ -322,32 +249,9 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
   15.5%,23.5%,32.5%,59.5%,67.5%,76%{transform:translateY(-15px) rotate(-9deg) scale(1.04,1)}
   19%,27%,36%,63%,71%,80%{transform:rotate(5deg) scale(1.04,.94)}
 }
-@keyframes flowerbed-rabbit-shadow{
-  0%,12%,19%,20%,27%,29%,36%,56%,63%,64%,71%,72%,80%,100%{transform:none;opacity:.21}
-  15.5%,23.5%,32.5%,59.5%,67.5%,76%{transform:scale(.74);opacity:.13}
-}
-@keyframes flowerbed-rabbit-ears{
-  0%,5%,8%,12%,20%,29%,40%,46%,51%,55%,64%,72%,86%,94%,100%{transform:none}
-  7%,48%,89%{transform:rotate(-13deg)}
-  15.5%,23.5%,32.5%,59.5%,67.5%,76%{transform:rotate(-22deg)}
-  19%,27%,36%,63%,71%,80%{transform:rotate(10deg)}
-}
-@keyframes flowerbed-rabbit-head{
-  0%,3%,8%,42%,50%,87%,93%,100%{transform:none}
-  5%,46%,90%{transform:rotate(13deg)}
-}
-@keyframes flowerbed-rabbit-feet{
-  0%,12%,19%,20%,27%,29%,36%,56%,63%,64%,71%,72%,80%,100%{transform:none}
-  15.5%,23.5%,32.5%,59.5%,67.5%,76%{transform:rotate(30deg) translate(-4px,-3px)}
-}
-@keyframes flowerbed-rabbit-forefoot{
-  0%,12%,19%,20%,27%,29%,36%,56%,63%,64%,71%,72%,80%,100%{transform:none}
-  15.5%,23.5%,32.5%,59.5%,67.5%,76%{transform:rotate(-33deg) translate(3px,-5px)}
-}
 @media (max-width:540px){
   .flowerbed{padding:14px}
   .flowerbed-scene{border-radius:15px}
-  .flowerbed-visitors{grid-template-columns:1fr}
   .flowerbed-caption p{font-size:13px}
   .flowerbed-motion{padding:7px 5px}
 }
@@ -402,7 +306,7 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
     <div id="catalog-paste-results" aria-live="polite"></div>
     <div class="row"><button type="button" onclick="this.closest('dialog').close()">關閉</button><button class="primary" id="catalog-paste-add" disabled>加入練習</button></div>
   </form>
-</dialog><dialog id="editor"><form id="cardform"><h2 id="dialogtitle">種下一個新單字 🌱</h2><label for="word">英文單字</label><input id="word" required maxlength="60" placeholder="例如 apple"><div id="word-suggestions" role="list" style="max-height:180px;overflow:auto"></div><p style="font-size:12px">輸入內建單字，點選建議就會自動帶入意思與圖示。</p><label for="zh">中文意思</label><input id="zh" required maxlength="100" placeholder="例如 蘋果"><div id="meaning-preview" style="margin:12px 0" aria-live="polite"></div><label for="card-example-en">英文例句（選填）</label><input id="card-example-en" maxlength="160" lang="en" placeholder="例如 I eat an apple."><label for="card-example-zh">例句中文（選填）</label><input id="card-example-zh" maxlength="100" placeholder="例如 我吃一顆蘋果。"><label for="emoji">圖示（可自行更換）</label><input id="emoji" maxlength="12" value="🌱"><label for="image">圖片網址（選填，https）</label><input id="image" type="url" placeholder="https://..."><label for="photo">或上傳圖片（最多 1 MB）</label><input id="photo" type="file" accept="image/*"><p id="formerror"></p><div class="row"><button type="button" onclick="editor.close()">取消</button><button class="primary">儲存字卡</button></div></form></dialog><input id="importer" type="file" accept="application/json" hidden>
+</dialog><dialog id="editor"><form id="cardform"><h2 id="dialogtitle">種下一個新單字 🌱</h2><label for="word">英文單字</label><input id="word" required maxlength="60" placeholder="例如 apple"><div id="word-suggestions" role="list" style="max-height:180px;overflow:auto"></div><p style="font-size:12px">輸入內建單字，點選建議就會自動帶入意思與圖示。</p><label for="zh">中文意思</label><input id="zh" required maxlength="100" placeholder="例如 蘋果"><div id="meaning-preview" style="margin:12px 0" aria-live="polite"></div><label for="card-example-en">英文例句</label><input id="card-example-en" maxlength="160" lang="en" placeholder="例如 I eat an apple."><label for="card-example-zh">例句中文</label><input id="card-example-zh" maxlength="100" placeholder="例如 我吃一顆蘋果。"><label for="emoji">圖示（可自行更換）</label><input id="emoji" maxlength="12" value="🌱"><label for="image">圖片網址（選填，https）</label><input id="image" type="url" placeholder="https://..."><label for="photo">或上傳圖片（最多 1 MB）</label><input id="photo" type="file" accept="image/*"><p id="formerror"></p><div class="row"><button type="button" onclick="editor.close()">取消</button><button class="primary">儲存字卡</button></div></form></dialog><input id="importer" type="file" accept="application/json" hidden>
 <script src="vendor/qrcode.js"></script><script src="vendor/jsQR.js"></script><script>
 const seed=[['bird','鳥','🐦'],['river','河流','🏞️'],['bush','灌木叢','🌿'],['ocean','海洋','🌊'],['star','星星','⭐'],['grass','草','🌱'],['flower','花','🌸'],['butterfly','蝴蝶','🦋'],['mountain','山','⛰️'],['rock','石頭','🪨'],['sun','太陽','☀️'],['tree','樹','🌳'],['moon','月亮','🌙'],['cloud','雲','☁️'],['sky','天空','🌤️']];
 let db;try{db=JSON.parse(localStorage.getItem('wordgarden-v1'))}catch{}if(!db||!Array.isArray(db.cards))db={cards:seed.map((x,i)=>({id:(Date.now().toString(36)+Math.random().toString(36).slice(2)),word:x[0],zh:x[1],emoji:x[2],due:0,interval:0,reps:0})),history:{}};db.history ||= {};let page='home',queue=[],current=null,checked=false,usedLetterHint=false,done=0,total=0,editId=null;const app=document.getElementById('app');const day=()=>new Date().toLocaleDateString('en-CA');const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){return persistLearning()}function due(){return db.cards.filter(c=>c.due<=Date.now())}/* PHONICS_CLIENT */
@@ -494,7 +398,7 @@ function check(){
 function rate(grade){if(!checked)return;if(!db.cards.some(c=>c.id===current.id)){audioStatus('這張卡已在另一個裝置刪除。');next();return}checked=false;let mins=60000;if(grade===0){current.interval=0;current.due=Date.now()+10*mins;if(queue.length<8){queue.push(current.id);total++}}else{current.reps++;current.interval=grade===1?1:current.interval?Math.max(3,Math.round(current.interval*2.3)):1;current.due=Date.now()+current.interval*86400000}db.history[day()]=(db.history[day()]||0)+1;rewardGardenPractice(current.word,grade);save();done++;next()}
 function renderCards(q=''){app.innerHTML=`<div class="eyebrow">YOUR WORD COLLECTION</div><h1>字卡收藏</h1><p>每個新單字，都是一顆小種子。可以持續新增，也可以備份帶走。</p><div class="toolbar"><input id="search" placeholder="搜尋英文或中文" aria-label="搜尋字卡" value="${esc(q)}"><button class="primary" onclick="go('catalog')">📚 從內建字庫加入</button><button onclick="openCatalogPaste()">貼上單字清單</button><button onclick="openEditor()">＋ 自訂字卡</button><button onclick="backup()">匯出備份</button><button onclick="document.getElementById('importer').click()">匯入備份</button></div><p style="font-size:12px">複習安排：不熟 → 10 分鐘；有點難 → 1 天；記住了 → 1 天、3 天、約 7 天，之後逐步拉長。答錯會在本回合再練。</p><div id="cardlist" class="cards"></div>`;document.getElementById('search').oninput=e=>list(e.target.value);list(q)}function list(q){let cards=db.cards.filter(c=>(c.word+cardMeaning(c)).toLowerCase().includes(q.toLowerCase()));document.getElementById('cardlist').innerHTML=cards.length?cards.map(c=>`<div class="panel mini"><button type="button" class="icon card-audio-image" data-speak="${c.id}" aria-label="播放 ${esc(c.word)} 的發音">${art(c)}</button><button type="button" class="card-audio-word" data-speak="${c.id}">${esc(c.word)}</button><p>${zhText(cardMeaning(c))}</p>${cardExampleHtml(c)}<small>${!c.reps?'新朋友':c.due<=Date.now()?'可以複習了':`下次：${new Date(c.due).toLocaleDateString('zh-TW')}`}</small><div style="margin-top:12px"><button data-speak="${c.id}">🔊 發音</button><button data-edit="${c.id}">編輯</button><button data-delete="${c.id}" aria-label="刪除 ${esc(c.word)}">×</button></div></div>`).join(''):'<p>還找不到這個單字，新增一張吧！</p>';document.querySelectorAll('[data-speak]').forEach(b=>b.onclick=()=>speak(db.cards.find(c=>c.id===b.dataset.speak).word));document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEditor(b.dataset.edit));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{if(confirm('確定刪除這張字卡和它的學習進度？')){db.cards=db.cards.filter(c=>c.id!==b.dataset.delete);save();list(q)}})}
 function openEditor(id){editId=id||null;let c=db.cards.find(c=>c.id===id);document.getElementById('cardform').reset();for(let k of ['word','zh','emoji','image'])document.getElementById(k).value=(k==='zh'&&c?cardMeaning(c):c?.[k])||(k==='emoji'?'🌱':'');showExampleFields(c ? cardExample(c) : undefined);document.getElementById('dialogtitle').textContent=c?'編輯單字':'種下一個新單字 🌱';document.getElementById('formerror').textContent='';document.getElementById('word-suggestions').replaceChildren();updateMeaningPreview();document.getElementById('editor').showModal();loadCatalog().catch(()=>{})}
-document.getElementById('cardform').onsubmit=async e=>{e.preventDefault();let word=document.getElementById('word').value.trim(),zh=document.getElementById('zh').value.trim(),emoji=document.getElementById('emoji').value.trim(),image=document.getElementById('image').value.trim(),file=document.getElementById('photo').files[0];if(!word||!zh)return;if(!validWord(word)){document.getElementById('formerror').textContent='請使用英文字母、空格、句點、撇號或連字號。';return}if(db.cards.some(c=>c.word===word&&c.id!==editId)){document.getElementById('formerror').textContent='這個單字已經在花園裡囉！';return}if(image&&!image.startsWith('https://')){document.getElementById('formerror').textContent='圖片請使用 https 網址。';return}if(file){if(file.size>1048576){document.getElementById('formerror').textContent='請選擇小於 1 MB 的圖片。';return}image=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(file)})}const example=exampleFromForm(word);let c=db.cards.find(c=>c.id===editId);if(c){Object.assign(c,{word,zh,emoji,image});if(example)c.example=example;else delete c.example;}else db.cards.push({id:(Date.now().toString(36)+Math.random().toString(36).slice(2)),word,zh,emoji,image,due:0,interval:0,reps:0,...(example?{example}:{})});if(save()){document.getElementById('editor').close();page='cards';renderCards();prepareRecording(word)}};
+document.getElementById('cardform').onsubmit=async e=>{e.preventDefault();let word=document.getElementById('word').value.trim(),zh=document.getElementById('zh').value.trim(),emoji=document.getElementById('emoji').value.trim(),image=document.getElementById('image').value.trim(),file=document.getElementById('photo').files[0];if(!word||!zh)return;if(!validWord(word)){document.getElementById('formerror').textContent='請使用英文字母、空格、句點、撇號或連字號。';return}if(db.cards.some(c=>c.word===word&&c.id!==editId)){document.getElementById('formerror').textContent='這個單字已經在花園裡囉！';return}if(image&&!image.startsWith('https://')){document.getElementById('formerror').textContent='圖片請使用 https 網址。';return}if(file){if(file.size>1048576){document.getElementById('formerror').textContent='請選擇小於 1 MB 的圖片。';return}image=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(file)})}const example=exampleFromForm(word);if(!hasRequiredExample(word,example)){document.getElementById('formerror').textContent='請填寫英文例句和中文意思。';return}let c=db.cards.find(c=>c.id===editId);if(c){Object.assign(c,{word,zh,emoji,image});if(example)c.example=example;else delete c.example;}else db.cards.push({id:(Date.now().toString(36)+Math.random().toString(36).slice(2)),word,zh,emoji,image,due:0,interval:0,reps:0,...(example?{example}:{})});if(save()){document.getElementById('editor').close();page='cards';renderCards();prepareRecording(word)}};
 async function prepareRecording(word){audioStatus('字卡已儲存，正在確認內建錄音…');try{await lookupAudio(word);audioStatus('✓ 已帶入內建錄音。')}catch{audioStatus('字卡已儲存；這個字沒有內建錄音，會使用裝置語音。')}}
 
 let catalogData=null,catalogPromise=null,catalogPage=0,catalogQuery='',catalogCategory='';

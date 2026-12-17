@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition,gardenAnimalProgress,gardenAchievements} from './source/garden-core.mjs';
+import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition,gardenAnimalProgress,gardenAnimalFeedKey,gardenAchievements,NEW_FOOD_RULES_DAY,GARDEN_ANIMALS} from './source/garden-core.mjs';
 import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
 const date='2026-11-01';const base={cards:[{id:'card1',word:'river',zh:'河流',reps:0,due:0,interval:0}],history:{}};
 assert.deepEqual(cleanLearning(base).garden,{events:{}});let g=gardenPractice(null,'river',date,0);assert.equal(gardenProgress(g,date).water,1);assert(!gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
@@ -32,12 +32,23 @@ const worldDocuments=[worldA,worldB].map((flowerbed,i)=>recordChanges(emptyDevic
 assert.deepEqual(materialize(base,worldDocuments).garden.flowerbed,mergeFlowerbeds(worldA,worldB));
 assert.equal(mergeFlowerbeds({choices:{'scene-light':{at:30,value:3}}}).choices['scene-light'],undefined);
 console.log('PASS: weekly expedition reset, retained stars, distinct words and cross-device garden appearance');
-const sameDay = '2026-12-17';
+const sameDay = NEW_FOOD_RULES_DAY;
+const priorDay = new Date(Date.parse(sameDay) - 86400000).toISOString().slice(0,10);
 let foodGarden = {events:{}};
-for (let i=0;i<25;i++) foodGarden = gardenPractice(foodGarden,'food'+alpha(i),sameDay,i<20?2:0);
+for (let i=0;i<4;i++) foodGarden = gardenPractice(foodGarden,'food'+alpha(i),sameDay,2);
 foodGarden = gardenPractice(foodGarden,'foodaa',sameDay,2);
+foodGarden = gardenPractice(foodGarden,'wrong',sameDay,0);
+assert.equal(gardenAnimalProgress(foodGarden,sameDay).todayFood,0);
+foodGarden = gardenPractice(foodGarden,'foodae',sameDay,2);
+assert.equal(gardenAnimalProgress(foodGarden,sameDay).todayFood,1);
+for (let i=5;i<25;i++) foodGarden = gardenPractice(foodGarden,'food'+alpha(i),sameDay,i<20?2:0);
+foodGarden = gardenPractice(foodGarden,'foodaa',sameDay,2);
+assert.equal(gardenAnimalProgress(foodGarden,sameDay).earned,2);
+assert.equal(gardenAnimalProgress(foodGarden,priorDay).earned,0);
+assert.equal(gardenAnimalProgress(foodGarden,sameDay).animals[0].ready,false);
+for (let i=0;i<9;i++) foodGarden = gardenPractice(foodGarden,'food'+alpha(i),priorDay,2);
+assert.equal(gardenAnimalProgress(foodGarden,priorDay).earned,3);
 assert.equal(gardenAnimalProgress(foodGarden,sameDay).earned,5);
-assert.equal(gardenAnimalProgress(foodGarden,'2026-12-16').earned,0);
 assert.equal(gardenAnimalProgress(foodGarden,sameDay).animals[0].ready,true);
 assert.equal(gardenAnimalProgress(foodGarden,sameDay).animals[1].ready,false);
 const feedBase = {...base,garden:foodGarden};
@@ -52,6 +63,64 @@ assert.equal(wildlife.animals[0].visiting,true);
 assert.equal(gardenAnimalProgress({...animalGarden,flowerbed:mergeFlowerbeds(animalGarden.flowerbed,{choices:{'show-squirrel':{at:42,value:-1}}})},sameDay).animals[0].visiting,false);
 assert(gardenAchievements(gardenProgress(animalGarden,sameDay),expedition,wildlife).find(badge=>badge.id==='first-animal').earned);
 assert(!gardenAnimalProgress({...foodGarden,flowerbed:{choices:{'feed-hedgehog':{at:40,value:1}}}},sameDay).collected);
+const regularAnimals = GARDEN_ANIMALS.slice(0,6);
+const sixAnimalChoices = Object.fromEntries(regularAnimals.map(({id},i)=>['feed-'+id,{at:100+i,value:1}]));
+const returningGarden = {...animalGarden,flowerbed:{choices:sixAnimalChoices}};
+const returningWildlife = gardenAnimalProgress(returningGarden,sameDay);
+assert.equal(returningWildlife.collected,6);
+assert.equal(returningWildlife.available,0);
+assert.equal(returningWildlife.animals.at(-1).ready,false);
+assert(gardenAchievements(gardenProgress(returningGarden,sameDay),expedition,returningWildlife).find(badge=>badge.id==='all-animals').earned);
+const specialAnimals = GARDEN_ANIMALS.slice(6);
+const [blue,cotton,pink,share,hope] = specialAnimals;
+assert.deepEqual(specialAnimals.map(animal=>animal.name),['藍藍','趴趴兔','粉粉','Share Bear','Hopeful Heart Bear']);
+assert.deepEqual(specialAnimals.map(animal=>animal.cost),[36,48,72,96,120]);
+const fullCost = GARDEN_ANIMALS.reduce((total,animal)=>total+animal.cost,0);
+const plushEvents = Object.fromEntries(Array.from({length:fullCost*3},(_,i)=>{
+  const day = new Date(Date.parse(sameDay)-(Math.floor(i/15)+1)*86400000).toISOString().slice(0,10);
+  const word = 'food'+alpha(i%15);
+  return [`p:${day}:${word}`,{type:'practice',day,word,correct:true}];
+}));
+const plushGarden = {...returningGarden,events:plushEvents};
+const plushBase = {...base,garden:plushGarden};
+const claimPlush = (device,choices,at) => recordChanges(emptyDevice(device),plushBase,{
+  ...plushBase,garden:{...plushGarden,flowerbed:{choices:{...sixAnimalChoices,...choices}}}
+},at);
+const plushDevices = [];
+const progressWith = documents => gardenAnimalProgress(materialize(plushBase,documents).garden,sameDay);
+let remaining = specialAnimals.reduce((total,animal)=>total+animal.cost,0);
+for (const [index,animal] of specialAnimals.entries()) {
+  const before = progressWith(plushDevices);
+  assert.equal(before.available,remaining);
+  assert.deepEqual(before.animals.filter(readyAnimal=>readyAnimal.ready).map(({id})=>id),[animal.id]);
+  const at = 200+index;
+  plushDevices.push(claimPlush('plush-'+animal.id,{[gardenAnimalFeedKey(animal)]:{at,value:1}},at));
+  remaining -= animal.cost;
+}
+assert.equal(progressWith(plushDevices).collected,GARDEN_ANIMALS.length);
+assert.equal(progressWith(plushDevices).available,0);
+assert.equal(progressWith(plushDevices.toReversed()).used,fullCost);
+assert.equal(progressWith([plushDevices[2]]).animals.find(({id})=>id===pink.id).collected,false);
+const afterShare = materialize(plushBase,plushDevices.slice(0,-1)).garden;
+const oneFoodShort = {...afterShare,events:Object.fromEntries(Object.entries(afterShare.events).slice(3))};
+assert.equal(gardenAnimalProgress(oneFoodShort,sameDay).available,hope.cost-1);
+assert.equal(gardenAnimalProgress(oneFoodShort,sameDay).animals.at(-1).ready,false);
+const oldPlush = claimPlush('earlier-plush',{
+  'feed-mian-mian':{at:197,value:1},'feed-fen-fen-v2':{at:198,value:1},'show-fen-fen':{at:199,value:-1}
+},199);
+const keptPlush = progressWith([oldPlush]);
+assert.equal(keptPlush.collected,8);
+assert.equal(keptPlush.used,regularAnimals.reduce((total,animal)=>total+animal.cost,0)+cotton.cost+pink.cost);
+assert.equal(keptPlush.animals.find(({id})=>id===cotton.id).visiting,true);
+assert.equal(keptPlush.animals.find(({id})=>id===pink.id).visiting,false);
+assert.deepEqual(keptPlush.animals.filter(animal=>animal.ready).map(({id})=>id),[blue.id]);
+assert.deepEqual(progressWith([oldPlush,plushDevices[0]]).animals.filter(animal=>animal.ready).map(({id})=>id),[share.id]);
+const firstPink = claimPlush('first-era-pink',{'feed-fen-fen':{at:196,value:1}},196);
+assert.equal(progressWith([firstPink]).animals.find(({id})=>id===pink.id).collected,true);
+const acrossVersions = progressWith([...plushDevices,oldPlush,firstPink]);
+assert.equal(acrossVersions.collected,GARDEN_ANIMALS.length);
+assert.equal(acrossVersions.available,pink.cost-48);
+assert.equal(acrossVersions.animals.find(({id})=>id===pink.id).visiting,false);
 const withExample = {...base,cards:[{...base.cards[0],example:{en:'  The river is wide. ',zh:'這條河很寬。'}}]};
 const exampleDevice = recordChanges(emptyDevice('example-device'),base,withExample,42);
 const syncedExample = materialize(base,[exampleDevice]);
@@ -128,6 +197,16 @@ const mergedVisits = mergeOwnDevice(rabbitInvite,rabbitDismissal);
 assert.equal(mergedVisits.flowerbed.choices.rabbit.value,-1);
 assert.deepEqual(visitingIds(materialize(visitBase,[butterflyInvite,mergedVisits]).garden),['butterfly','bird']);
 assert.deepEqual(mergeFlowerbeds({choices:{rabbit:{at:400,value:2}}}).choices,{});
+const partialVisitorState = await unseal(await seal(materialize(base,[
+  {...butterflyInvite,gardenEvents:{}},
+  {...rabbitDismissal,gardenEvents:{}}
+]),key),key);
+const partialVisitors = flowerbedChallenges(partialVisitorState.garden,visitDate);
+assert.deepEqual(partialVisitors.map(({id,unlocked,visiting})=>[id,unlocked,visiting]),[
+  ['butterfly',true,true],['bird',true,true],['rabbit',true,false]
+]);
+assert.equal(gardenAnimalProgress(partialVisitorState.garden,visitDate).collected,0);
+assert.equal(gardenAnimalProgress(partialVisitorState.garden,visitDate).used,0);
 console.log('PASS: legacy visitor carries over, separate invitations sync together, and dismissals persist');
 
 const plantedGarden = {...visitGarden, flowerbed:{

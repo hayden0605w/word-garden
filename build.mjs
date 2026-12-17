@@ -1,8 +1,9 @@
 import fs from 'node:fs';
-const illustratedWords = fs.readFileSync('source/catalog-expansion.tsv','utf8').trimEnd()
-  .split(/\r?\n/).slice(1).map(line => line.split('\t', 1)[0].toLowerCase());
+const expansionWords = fs.readFileSync('source/catalog-expansion.tsv','utf8').trimEnd()
+  .split(/\r?\n/).slice(1).map(line => line.split('\t', 1)[0]);
+const illustratedWords = expansionWords.map(word=>word.toLowerCase());
 const baseWords = Object.keys(JSON.parse(fs.readFileSync('source/card-review.json','utf8')));
-const vocabulary = new Set([...baseWords,...illustratedWords]);
+const vocabulary = new Set([...baseWords,...expansionWords]);
 const examples = new Map();
 for (const line of fs.readFileSync('source/card-examples.tsv','utf8').trimEnd().split(/\r?\n/)) {
   const [word,en,zh,...extra] = line.split('\t');
@@ -11,7 +12,7 @@ for (const line of fs.readFileSync('source/card-examples.tsv','utf8').trimEnd().
   }
   examples.set(word,{en,zh});
 }
-for (const word of baseWords) if (!examples.has(word)) throw new Error(`Missing example for ${word}`);
+for (const word of vocabulary) if (!examples.has(word)) throw new Error(`Missing example for ${word}`);
 const html=fs.readFileSync('source/index.template.html','utf8')
 .replace('/* GARDEN_WORLD_CSS */',()=>fs.readFileSync('source/garden-world.css','utf8'))
 .replace('/* GARDEN_CLIENT */',fs.readFileSync('source/garden-client.js','utf8'))

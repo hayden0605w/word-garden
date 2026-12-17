@@ -65,11 +65,28 @@ export const GARDEN_ANIMALS = [
   {id:'duck', name:'小鴨', icon:'🦆', food:'穀物', foodIcon:'🌾', cost:10, x:85, y:58, reaction:'小鴨拍了拍翅膀，水面泛起波紋。'},
   {id:'cat', name:'小貓', icon:'🐈', food:'貓咪飼料', foodIcon:'🥣', cost:14, x:41, y:91, reaction:'小貓抬起尾巴和你打招呼。'},
   {id:'turtle', name:'小烏龜', icon:'🐢', food:'嫩葉', foodIcon:'🥬', cost:20, x:82, y:79, reaction:'小烏龜從殼裡探出頭看你。'},
-  {id:'owl', name:'小貓頭鷹', icon:'🦉', food:'貓頭鷹飼料', foodIcon:'🥣', cost:27, x:12, y:43, reaction:'小貓頭鷹眨了眨圓圓的眼睛。'}
+  {id:'owl', name:'小貓頭鷹', icon:'🦉', food:'貓頭鷹飼料', foodIcon:'🥣', cost:27, x:12, y:43, reaction:'小貓頭鷹眨了眨圓圓的眼睛。'},
+  {id:'lan-lan', name:'藍藍', image:'assets/lan-lan.webp', food:'藍莓點心', foodIcon:'🫐', cost:36, x:65, y:78, reaction:'藍藍抱著小被子，開心地朝你揮手！'},
+  {id:'mian-mian', name:'趴趴兔', feedKey:'feed-mian-mian-v2', food:'苜蓿點心', foodIcon:'☘️', cost:48, x:31, y:90, reaction:'趴趴兔蹦了一下，垂耳朵也跟著晃了晃！'},
+  {id:'fen-fen', name:'粉粉', image:'assets/fen-fen.webp', feedKey:'feed-fen-fen-v3', food:'星星點心', foodIcon:'⭐', cost:72, x:43, y:84, reaction:'粉粉抱著小被子，笑著揮揮手！'},
+  {id:'share-bear', name:'Share Bear', colorLabel:'紫色', food:'愛心棒棒糖', foodIcon:'🍭', cost:96, x:25, y:70, reaction:'Share Bear 伸出雙手，想和你分享甜點！'},
+  {id:'hopeful-heart-bear', name:'Hopeful Heart Bear', colorLabel:'粉色', food:'彩虹心餅乾', foodIcon:'🌈', cost:120, x:69, y:72, reaction:'Hopeful Heart Bear 張開雙手，給你一個大大的擁抱！'}
 ];
 
-export const CORRECT_WORDS_PER_FOOD = 3;
-export const DAILY_FOOD_LIMIT = 5;
+const earlierAnimalPurchases = [
+  {id:'mian-mian', key:'feed-mian-mian', cost:48},
+  {id:'fen-fen', key:'feed-fen-fen', cost:48},
+  {id:'fen-fen', key:'feed-fen-fen-v2', cost:72}
+];
+
+export function gardenAnimalFeedKey(animal) {
+  return animal.feedKey ?? 'feed-' + animal.id;
+}
+
+export const CORRECT_WORDS_PER_FOOD = 5;
+export const DAILY_FOOD_LIMIT = 2;
+// Keep food earned before the new rules took effect.
+export const NEW_FOOD_RULES_DAY = '2026-12-17';
 
 export function gardenAnimalProgress(garden,today) {
   const correctByDay = new Map();
@@ -78,21 +95,32 @@ export function gardenAnimalProgress(garden,today) {
     if (!correctByDay.has(event.day)) correctByDay.set(event.day,new Set());
     correctByDay.get(event.day).add(event.word);
   }
-  const foodForDay = count => Math.min(DAILY_FOOD_LIMIT,Math.floor(count / CORRECT_WORDS_PER_FOOD));
-  const earned = [...correctByDay.values()].reduce((total,words) => total + foodForDay(words.size),0);
+  const foodForDay = (date,count) => date < NEW_FOOD_RULES_DAY
+    ? Math.min(5,Math.floor(count / 3))
+    : Math.min(DAILY_FOOD_LIMIT,Math.floor(count / CORRECT_WORDS_PER_FOOD));
+  let earned = 0;
+  for (const [date,words] of correctByDay) earned += foodForDay(date,words.size);
+  const todayCorrect = correctByDay.get(today)?.size ?? 0;
   const {choices} = mergeFlowerbeds(garden?.flowerbed);
-  let used = 0;
+  // Count earlier purchases once, at the price the learner already paid.
+  const prepaid = new Map();
+  for (const {id,key,cost} of earlierAnimalPurchases) {
+    if (choices[key]?.value === 1 && !prepaid.has(id)) prepaid.set(id,cost);
+  }
+  let used = [...prepaid.values()].reduce((sum,cost) => sum+cost,0);
   let nextFound = false;
   const animals = GARDEN_ANIMALS.map(animal => {
     // Only the first uncollected animal can be fed. Concurrent feeds for it
     // converge to the same claim, so the food is spent once across devices.
-    const collected = !nextFound && earned - used >= animal.cost && choices['feed-'+animal.id]?.value === 1;
-    if (collected) used += animal.cost;
+    // A saved claim stays owned even if this device has yet to sync all earning events.
+    const paidEarlier = prepaid.has(animal.id);
+    const collected = paidEarlier || (!nextFound && choices[gardenAnimalFeedKey(animal)]?.value === 1);
+    if (collected && !paidEarlier) used += animal.cost;
     const ready = !nextFound && !collected && earned - used >= animal.cost;
     if (!collected) nextFound = true;
     return {...animal,collected,ready,visiting:collected && choices['show-'+animal.id]?.value !== -1};
   });
-  return {earned,used,available:earned-used,todayFood:foodForDay(correctByDay.get(today)?.size ?? 0),animals,
+  return {earned,used,available:Math.max(0,earned-used),todayFood:foodForDay(today,todayCorrect),todayCorrect,animals,
     collected:animals.filter(animal => animal.collected).length};
 }
 
@@ -100,9 +128,9 @@ export function gardenAchievements(progress,expedition,wildlife) {
   return [...progress.badges,
     {id:'trail',icon:'🧭',name:'探險第一站',text:'完成一次每週花園探險',earned:expedition.stars>=1},
     {id:'trail-three',icon:'🌟',name:'溪畔嚮導',text:'累積三顆探險星',earned:expedition.stars>=3},
-    {id:'first-animal',icon:'🐾',name:'第一位動物朋友',text:'招待一隻小動物',earned:wildlife.collected>=1},
-    {id:'animal-family',icon:'🦔',name:'動物好鄰居',text:'收集三種小動物',earned:wildlife.collected>=3},
-    {id:'all-animals',icon:'🏡',name:'溪畔大家庭',text:'收集六種小動物',earned:wildlife.collected>=GARDEN_ANIMALS.length},
+    {id:'first-animal',icon:'🐾',name:'第一位動物朋友',text:'用飼料招待一隻小動物',earned:wildlife.collected>=1},
+    {id:'animal-family',icon:'🦔',name:'動物好鄰居',text:'用飼料招待三種小動物',earned:wildlife.collected>=3},
+    {id:'all-animals',icon:'🏡',name:'溪畔大家庭',text:'用飼料招待六種小動物',earned:wildlife.collected>=6},
     {id:'spelling-hundred',icon:'📖',name:'百字拼讀家',text:'答對一百個不同單字',earned:progress.words>=100}
   ];
 }
@@ -175,7 +203,7 @@ export function flowerbedPlants(bed) {
 
 const flowerbedVisitorIds = FLOWERBED_VISITORS.map(visitor => visitor.id);
 const flowerbedDecorationIds = GARDEN_DECORATIONS.map(item => 'decor-' + item.id);
-const animalFeedChoices = new Set(GARDEN_ANIMALS.map(animal => 'feed-' + animal.id));
+const animalFeedChoices = new Set([...GARDEN_ANIMALS.map(gardenAnimalFeedKey),...earlierAnimalPurchases.map(({key})=>key)]);
 const animalVisitChoices = GARDEN_ANIMALS.map(animal => 'show-' + animal.id);
 const binaryFlowerbedChoices = new Set([...flowerbedVisitorIds,...flowerbedDecorationIds,...animalVisitChoices]);
 
@@ -233,8 +261,11 @@ export function flowerbedChallenges(garden, today) {
     }
     const words = firstDayByWord.size;
     const days = new Set(firstDayByWord.values()).size;
-    const unlocked = words >= visitor.words && days >= visitor.days;
-    const invited = choices[visitor.id]?.value ?? (choices.visitor?.value === index ? 1 : -1);
+    const legacyInvited = choices.visitor?.value === index;
+    const choice = choices[visitor.id];
+    // A recorded invitation or dismissal means this companion was already unlocked.
+    const unlocked = !!choice || legacyInvited || (words >= visitor.words && days >= visitor.days);
+    const invited = choice?.value ?? (legacyInvited ? 1 : -1);
     return {...visitor, wordCount:words, dayCount:days, unlocked, visiting:unlocked && invited === 1};
   });
 }

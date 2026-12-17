@@ -9,7 +9,10 @@ out=root/'_site'
 out.mkdir(exist_ok=True)
 for name in ['index.html','sources.html','social-preview.png']:shutil.copy2(root/name,out/name)
 (out/'assets').mkdir(exist_ok=True)
-shutil.copy2(root/'source/images/garden-meadow.webp', out/'assets/garden-meadow.webp')
+for image in ('garden-meadow.webp','fen-fen.webp','fen-fen-poses.webp','fen-fen-flight.webp',
+              'lan-lan.webp','lan-lan-poses.webp','lan-lan-flight.webp'):
+    shutil.copy2(root/'source/images'/image, out/'assets'/image)
+shutil.copytree(root/'source/images/garden', out/'assets/garden', dirs_exist_ok=True)
 manifest=root/'assets-parts/manifest.json'
 if manifest.exists():
     chunks=[]
