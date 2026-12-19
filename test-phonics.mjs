@@ -272,15 +272,15 @@ assert.equal(utterances.length,7);
 console.log('PASS: answer plays word then English example, with saved example audio, fallback, replay and cancellation');
 
 const ipaPack = JSON.parse(fs.readFileSync('audio-phonemes/ipa-recordings.json','utf8'));
-const allIpaClips = Object.assign({}, ipaPack.clips, ipaPack.joined);
+const allIpaClips = Object.assign({}, ipaPack.clips, ipaPack.kokoro);
 const symbols = new Set(catalog.words.flatMap(card => ctx.spellingAid(card.word).segments.map(part => part.ipa)).filter(Boolean));
 for (const symbol of symbols) {
   assert(allIpaClips[symbol], `Missing /${symbol}/ audio`);
   assert(fs.readFileSync(`_site/assets/ipa/${symbol}.mp3`).equals(Buffer.from(allIpaClips[symbol], 'base64')), symbol);
 }
 assert(Object.hasOwn(ipaPack.clips,'ɑːr'));
-assert(Object.hasOwn(ipaPack.joined,'ən'));
-assert.notEqual(ipaPack.joined['ən'],ipaPack.clips.n);
+assert(Object.hasOwn(ipaPack.kokoro,'ən'));
+assert.notEqual(ipaPack.kokoro['ən'],ipaPack.clips.n);
 assert(!template.includes('發音設定'));
 const builtHtml = fs.readFileSync('_site/index.html','utf8');
 assert(!builtHtml.includes('showPrivatePhonicsSettings'));
@@ -331,6 +331,7 @@ for (const [segment, symbol] of [
   const beforeCount = ipaInstances.length;
   const finished = ctx.playPhonicSegment(segment);
   assert.equal(ipaPath(latestIpa()),`/word-garden/assets/ipa/${symbol}.mp3`);
+  assert.equal(new URL(latestIpa().url).searchParams.get('v'),'kokoro-combinations');
   latestIpa().end();
   await finished;
   assert.equal(ipaInstances.length,beforeCount+1);

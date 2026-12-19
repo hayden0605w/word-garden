@@ -89,13 +89,13 @@ if phoneme_manifest.exists():
 # The connected /ən/ sample is the weak ending clipped from the bundled mountain recording.
 shutil.copy2(root / 'audio-phonemes/schwa-n.mp3', out / 'assets/phonemes/schwa-n.mp3')
 
-# Serve the supplied IPA clips directly. The extra combinations join clips from the same pack.
+# Serve the supplied IPA clips and the missing combinations synthesized with Kokoro.
 ipa_pack = json.loads((root / 'audio-phonemes/ipa-recordings.json').read_text(encoding='utf-8'))
-if ipa_pack['format'] != 'wordgarden-private-ipa-v1' or ipa_pack['clips'].keys() & ipa_pack['joined'].keys():
+if ipa_pack['format'] != 'wordgarden-private-ipa-v1' or ipa_pack['clips'].keys() & ipa_pack['kokoro'].keys():
     raise ValueError('Invalid or overlapping IPA recordings')
 ipa_dir = out / 'assets/ipa'
 ipa_dir.mkdir(exist_ok=True)
-for symbol, encoded in (ipa_pack['clips'] | ipa_pack['joined']).items():
+for symbol, encoded in (ipa_pack['clips'] | ipa_pack['kokoro']).items():
     if not re.fullmatch(r'[a-zæðŋθ\u0250-\u02ff]{1,32}', symbol):
         raise ValueError('Invalid IPA clip name: ' + symbol)
     clip = base64.b64decode(encoded, validate=True)
