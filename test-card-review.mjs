@@ -30,7 +30,15 @@ for (const row of expansion) {
   expansionImages.add(createHash('sha256').update(picture).digest('hex'));
 }
 assert(kokoroWords.has('abandon') && kokoroWords.has('my') && kokoroWords.has('false'));
-for (const word of ['bush','ocean','blue','mountain']) assert.notEqual(pronunciations[word].kind,'kokoro',word);
+for (const word of ['bush','ocean']) assert.notEqual(pronunciations[word].kind,'kokoro',word);
+for (const card of catalog) {
+  const word = card.word.toLowerCase();
+  const filename = createHash('sha256').update(word).digest('hex').slice(0, 20) + '.mp3';
+  assert.equal(card.audioMode,'kokoro',card.word);
+  assert.equal(pronunciations[word].kind,'kokoro',card.word);
+  assert.equal(pronunciations[word].url,'assets/base-word-audio/'+filename,card.word);
+  assert(fs.statSync('_site/' + pronunciations[word].url).size>500,card.word);
+}
 assert(expansionImages.size > expansion.length * 0.85, 'Expansion illustrations reuse too few distinct scenes');
 assert(expansion.some(card=>card.word==='abandon'&&card.zh.includes('放棄')));
 assert(expansion.some(card=>card.word==='sustainable'&&card.zh.includes('永續')));

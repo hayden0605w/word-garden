@@ -372,6 +372,26 @@ assert.equal(motion.canAdvanceOnGround(walker,{x:27,y:80},[walker,neighbor]),fal
 assert.equal(motion.canAdvanceOnGround(walker,{x:25,y:79},[walker,neighbor]),true);
 console.log('PASS: saucer waits for a landing, rabbit takes off and lands in phase, and routes avoid occupied ground');
 
+life.flight=null;
+const fenFriend=life.friends[0];
+assert.equal(motion.greetFenFen(fenButton).name,'wave');
+assert.equal(fenButton.dataset.fenHold,'');
+motion.advanceFenFen(fenFriend,.2,null);
+assert.equal(fenButton.dataset.fenFace,'smile');
+motion.advanceFenFen(fenFriend,1.5,null);
+assert.equal(fenButton.dataset.fenGesture,undefined);
+assert.equal(fenButton.dataset.fenHold,undefined);
+assert.equal(motion.greetFenFen(fenButton).name,'hug');
+motion.advanceFenFen(fenFriend,.2,null);
+assert.equal(fenButton.dataset.fenFace,'blink');
+assert.equal(motion.greetFenFen(fenButton).name,'bounce');
+motion.advanceFenFen(fenFriend,.2,null);
+assert.equal(fenButton.dataset.fenFace,'wink');
+life.scene.dataset.paused='true';
+assert.equal(motion.greetFenFen(fenButton),undefined);
+life.scene.dataset.paused='false';
+console.log('PASS: Fen Fen greeting poses expire, change expression, and respect pause');
+
 const playedGardenCalls = [];
 Object.assign(motion,{
   Audio:class {

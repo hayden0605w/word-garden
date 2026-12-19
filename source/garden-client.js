@@ -48,11 +48,21 @@ function gardenCreatureArt(creature,portrait=false) {
   const walking='<span class="plush-steps"><span class="plush-foot plush-foot-left"></span><span class="plush-foot plush-foot-right"></span><span class="plush-body"></span></span>';
   if (creature.image) {
     if (portrait) return `<img class="animal-portrait" src="${creature.image}" alt="">`;
+    if (creature.id==='fen-fen') return fenFenArt();
     return `<span class="alien-turn"><span class="alien-idle"></span>${walking}<span class="alien-flight"></span><span class="alien-wave"></span></span>`;
   }
   const bear=creature.id==='share-bear'||creature.id==='hopeful-heart-bear';
   return `<span class="garden-critter-sprite${portrait?' animal-portrait':''}${creature.id==='mian-mian'?' mian-mian-sprite':''}${bear?' plush-bear':''}"
     style="--critter-image:url('assets/garden/animals/${creature.id}.webp')"${portrait?'':' aria-hidden="true"'}>${!portrait&&bear?walking:''}</span>`;
+}
+
+function fenFenArt(passenger=false) {
+  const part = (name,style='') => `<img class="fen-part ${style}" src="assets/garden/fen-fen/${name}.webp" alt="" draggable="false">`;
+  const face = ['neutral','smile','wink','surprised','blink'].map(name=>part(name,`fen-face fen-face-${name}`)).join('');
+  return `<span class="fen-puppet${passenger?' garden-saucer-passenger':''}" aria-hidden="true"><span class="fen-pose">
+    ${part('foot','fen-foot fen-foot-left')}${part('foot','fen-foot fen-foot-right')}
+    <span class="fen-torso">${part('arm','fen-arm')}${part('body','fen-body')}<span class="fen-head">${face}</span></span>
+  </span></span>`;
 }
 
 function gardenAnimalHeading(animal) {
@@ -122,7 +132,13 @@ function toggleGardenAnimal(id) {
 function greetGardenAnimal(button,id) {
   const animal = GARDEN_ANIMALS.find(item => item.id === id);
   if (!animal) return;
-  if (id==='fen-fen' && tapFenFen(button)) return;
+  if (id==='fen-fen') {
+    if (tapFenFen(button)) return;
+    playGardenCall(id,true);
+    const gesture = greetFenFen(button);
+    flowerbedReaction(button,gesture?.message ?? animal.reaction);
+    return;
+  }
   playGardenCall(id,true);
   greetGardenCreature(button,animal.reaction,gardenAnimalGestures[id]);
 }
@@ -136,7 +152,6 @@ const gardenAnimalGestures = {
   owl:'translateY(-7px) rotate(-6deg)',
   'lan-lan':'translateY(-10px) rotate(-8deg) scale(1.08)',
   'mian-mian':'translateY(-13px) rotate(-6deg) scale(1.06,.99)',
-  'fen-fen':'translateY(-9px) rotate(8deg) scale(1.09)',
   'share-bear':'translateY(-5px) rotate(-5deg) scale(1.08)',
   'hopeful-heart-bear':'translateY(-9px) scale(1.09)'
 };
@@ -279,7 +294,7 @@ function renderFlowerbed(progress,rewards = gardenRewardSnapshot(progress)) {
       ${plantsHtml}
       ${visiting.map(visitor => `<button type="button" class="flowerbed-buddy flowerbed-buddy-${visitor.id}" data-creature="${visitor.id}" onclick="greetFlowerbedVisitor(this,'${visitor.id}')" aria-label="跟${visitor.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true"><span class="creature-facing">${gardenCreatureArt(visitor)}</span></span>${sparkle}</button>`).join('')}
       ${activeAnimals.map(animal=>`<button type="button" class="habitat-buddy${animal.image?' alien-roamer':''}" data-creature="${animal.id}" data-x="${animal.x}" data-y="${animal.y}" style="--animal-x:${animal.x}%;--animal-y:${animal.y}%" onclick="greetGardenAnimal(this,'${animal.id}')" aria-label="跟${animal.name}打招呼" ${animal.id==='fen-fen'?'aria-description="快速連點三下呼叫飛碟"':''} ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true"><span class="creature-facing">${gardenCreatureArt(animal)}</span></span>${sparkle}</button>`).join('')}
-      ${activeAnimals.some(animal=>animal.id==='fen-fen')?`<span class="garden-saucer" aria-hidden="true" hidden><img class="garden-saucer-hull" src="assets/garden/fen-fen-saucer.webp" alt=""><img class="garden-saucer-passenger" src="assets/fen-fen.webp" alt=""></span>`:''}
+      ${activeAnimals.some(animal=>animal.id==='fen-fen')?`<span class="garden-saucer" aria-hidden="true" hidden><img class="garden-saucer-hull" src="assets/garden/fen-fen-saucer.webp" alt="">${fenFenArt(true)}</span>`:''}
     </div>
     <div class="flowerbed-caption">
       <p id="flowerbed-status" role="status">${status}</p>

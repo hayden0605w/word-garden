@@ -161,7 +161,7 @@ function planGardenLeg(friend,friends) {
 
 function moveGardenFriend(friend,elapsed,friends) {
   const {button}=friend;
-  friend.yielding=button.matches('[data-greeting], :focus-visible, :disabled') ||
+  friend.yielding=button.matches('[data-greeting], [data-fen-hold], :focus-visible, :disabled') ||
     button.matches(':hover') && matchMedia('(hover: hover)').matches;
   // Finish the current hop or flight before stopping for a pointer or keyboard focus.
   if (friend.yielding && button.dataset.hop!=='air' && button.dataset.motion!=='fly') return;
@@ -196,6 +196,66 @@ function moveGardenFriend(friend,elapsed,friends) {
   }
 }
 
+const fenFenGestures = [
+  {name:'wave',duration:1.65,face:'smile',message:'粉粉揮揮手，跟你打招呼！'},
+  {name:'hug',duration:1.8,face:'blink',message:'粉粉抱緊點點小被子。'},
+  {name:'bounce',duration:1.34,face:'wink',message:'粉粉開心地跳了一下！'},
+  {name:'look',duration:2.2,face:'surprised'}
+];
+
+function greetFenFen(button) {
+  const friend = gardenLife?.friends.find(item=>item.button===button);
+  if (!friend || gardenLife.flight || gardenLife.reduced.matches || gardenLife.scene.dataset.paused==='true') return;
+  const index = friend.fenGreetings ?? 0;
+  friend.fenGreetings = (index+1)%3;
+  return poseFenFen(friend,fenFenGestures[index],true);
+}
+
+function poseFenFen(friend,gesture,hold=false) {
+  const {button} = friend;
+  const name = button.dataset.motion==='fly' ? 'wave' : gesture.name;
+  friend.fenGesture = {gesture,remaining:gesture.duration};
+  button.dataset.fenGesture = name;
+  if (hold) button.dataset.fenHold = '';
+  return gesture;
+}
+
+function clearFenFenGesture(friend) {
+  friend.fenGesture = null;
+  delete friend.button.dataset.fenHold;
+  delete friend.button.dataset.fenGesture;
+}
+
+function advanceFenFen(friend,elapsed,flight) {
+  const {button} = friend;
+  friend.fenBlink = (friend.fenBlink ?? 2.5) - elapsed;
+  if (friend.fenBlink < -.16) friend.fenBlink = gardenRandom(3.2,6.5);
+  let face = friend.fenBlink<0 ? 'blink' : 'neutral';
+  if (flight) {
+    if (flight.time<3.4) face = flight.time<1.45 ? 'surprised' : 'smile';
+    if (button.dataset.boarding!==undefined) face='smile';
+    if (flight.time>=18.8 && !flight.waved) {
+      poseFenFen(friend,fenFenGestures[0]);
+      flight.waved=true;
+    }
+  } else {
+    friend.fenIdle = (friend.fenIdle ?? 5) - elapsed;
+    if (!friend.fenGesture && !friend.leg && friend.fenIdle<=0) {
+      const idleGestures = [fenFenGestures[3],fenFenGestures[1],fenFenGestures[0]];
+      poseFenFen(friend,idleGestures[Math.floor(Math.random()*idleGestures.length)],true);
+      friend.fenIdle = gardenRandom(7,13);
+    }
+  }
+  const act = friend.fenGesture;
+  if (act) {
+    act.remaining-=elapsed;
+    if (act.remaining<=0) clearFenFenGesture(friend);
+    else if (act.remaining>0.18 && act.remaining<act.gesture.duration-.08) face=act.gesture.face;
+  }
+  if (face==='neutral' && button.dataset.motion==='fly') face='smile';
+  if (button.dataset.fenFace!==face) button.dataset.fenFace=face;
+}
+
 function callGardenSaucer() {
   const life=gardenLife;
   if (!life?.saucer) return '';
@@ -225,6 +285,7 @@ function startGardenSaucer(life) {
   const x=Math.max(24,Math.min(76,fen.x+(fen.x<50?14:-14)));
   const y=Math.max(65,Math.min(82,fen.y+3));
   fen.leg=null;
+  clearFenFenGesture(fen);
   delete fen.button.dataset.backFromFlight;
   fen.button.dataset.motion='idle';
   life.saucerRequested=false;
@@ -235,6 +296,7 @@ function startGardenSaucer(life) {
 function moveGardenSaucer(life,elapsed) {
   const {flight,saucer}=life;
   const {x,y,side,fen}=flight;
+  const seat = flight.seat ??= gardenSaucerSeat(life);
   flight.time+=elapsed;
   const time=flight.time;
   const smooth=t=>t*t*(3-2*t);
@@ -253,15 +315,15 @@ function moveGardenSaucer(life,elapsed) {
     phase='arriving';
   } else if (time<5.75) {
     const t=Math.min(1,(time-3.65)/1.35);
-    const seatTime=Math.max(0,Math.min(1,(time-5)/.75));
+    const seatTime=smooth(gardenUnit((time-5)/.75));
     if (t>0) {
       turnGardenFriend(fen,x);
       fen.button.dataset.motion=t<1?'walk':'idle';
-      if (seatTime>0) fen.button.dataset.boarding='';
+      if (seatTime>0) poseGardenSaucerSeat(fen,seat,seatTime);
       const rampX=x+(flight.fromX<x?-9:9);
       const rampY=y+1;
       placeGardenFriend(fen,flight.fromX+(rampX-flight.fromX)*smooth(t)+(x-rampX)*seatTime,
-        flight.fromY+(rampY-flight.fromY)*smooth(t)-seatTime*17-Math.sin(Math.PI*seatTime)*8);
+        flight.fromY+(rampY-flight.fromY)*smooth(t)+(seat.rise-1)*seatTime-Math.sin(Math.PI*seatTime)*5);
     }
     phase='landed';
   } else if (time<9.55) {
@@ -293,10 +355,10 @@ function moveGardenSaucer(life,elapsed) {
     rider=time<hopStart;
     if (!rider) {
       const t=smooth(Math.min(1,(time-hopStart)/.9));
-      fen.button.dataset.boarding='';
+      poseGardenSaucerSeat(fen,seat,1-t);
       fen.button.hidden=false;
       fen.button.dataset.facing=side<0?'left':'right';
-      placeGardenFriend(fen,returnX+side*12*t,returnY-17*(1-t)-Math.sin(Math.PI*t)*7+t*2);
+      placeGardenFriend(fen,returnX+side*12*t,returnY+seat.rise*(1-t)-Math.sin(Math.PI*t)*5+t*2);
     }
   } else if (time<21.5) {
     const t=smooth((time-18.8)/2.7);
@@ -318,6 +380,24 @@ function moveGardenSaucer(life,elapsed) {
   saucer.style.left=shipX.toFixed(2)+'%';
   saucer.style.top=shipY.toFixed(2)+'%';
   saucer.style.setProperty('--ship-tilt',tilt.toFixed(1)+'deg');
+}
+
+function gardenSaucerSeat({scene,flight}) {
+  const button=flight.fen.button;
+  const width=button.clientWidth-8;
+  if (!width || !scene.clientHeight) return {rise:-7,scale:.62};
+  // The approaching ship may still be hidden on its first frame.
+  const shipWidth=Math.max(108,Math.min(205,scene.clientWidth*.22));
+  const rise=(button.offsetHeight*.75-2-shipWidth/1.74*1.01)*100/scene.clientHeight;
+  return {rise,scale:shipWidth*.42/width};
+}
+
+function poseGardenSaucerSeat(fen,seat,amount) {
+  const {button}=fen;
+  button.dataset.boarding='';
+  button.style.setProperty('--fen-seat-scale',1+(seat.scale-1)*amount);
+  button.style.setProperty('--fen-seat-clip',36*amount+'%');
+  button.style.setProperty('--fen-seat-lean',-Math.sin(Math.PI*amount)*9+'deg');
 }
 
 function keepFenFenOnGround(fen,x,y) {
@@ -395,7 +475,10 @@ function startGardenLife() {
   }
   let frame=0, previous=0, stopped=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const resize=new ResizeObserver(()=>measureGardenFriends(scene,friends));
+  const resize=new ResizeObserver(()=>{
+    measureGardenFriends(scene,friends);
+    if (life.flight) life.flight.seat=gardenSaucerSeat(life);
+  });
   resize.observe(scene);
   const observer=new IntersectionObserver(([entry])=>{
     if (stopped) return;
@@ -434,8 +517,9 @@ function startGardenLife() {
     if (life.flight) moveGardenSaucer(life,elapsed);
     else if (life.saucerRequested) startGardenSaucer(life);
     for(const friend of friends){
-      if (life.flight?.fen===friend) continue;
-      moveGardenFriend(friend,elapsed,friends);
+      const trip = life.flight?.fen===friend ? life.flight : null;
+      if (friend.id==='fen-fen') advanceFenFen(friend,elapsed,trip);
+      if (!trip) moveGardenFriend(friend,elapsed,friends);
     }
   }
 }

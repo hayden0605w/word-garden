@@ -130,9 +130,18 @@ if review_path.exists():
     catalog_path=out/'assets/catalog.json'
     catalog=json.loads(catalog_path.read_text())
     if len(review)!=len(catalog['words']):raise ValueError('Incomplete card review')
+    pronunciation_path = out/'assets/pronunciations.json'
+    pronunciations = json.loads(pronunciation_path.read_text(encoding='utf-8'))
+    base_audio = {word.casefold(): hashlib.sha256(word.casefold().encode()).hexdigest()[:20] + '.mp3'
+                  for word in review}
+    unpack_audio_collection(root/'base-word-audio-parts', out/'assets/base-word-audio',
+                            set(base_audio.values()), r'[0-9a-f]{20}\.mp3')
     for word in catalog['words']:
         entry=review[word['word']]
         word['zh']=entry['zh']
+        key = word['word'].casefold()
+        pronunciations[key] = {'url': 'assets/base-word-audio/' + base_audio[key], 'kind': 'kokoro'}
+        word.update(audioReady=True, audioMode='kokoro', audioNote='')
         if entry['symbol']=='@spatial':word['category']='方位與位置'
         if word['word']=='I':word['aliases']=[alias for alias in word['aliases'] if alias!='my']
     catalog['reviewedCount']=len(review)
@@ -140,8 +149,6 @@ if review_path.exists():
                        args.illustration_font, list(review))
 
     expansion = root / 'source/catalog-expansion.tsv'
-    pronunciation_path = out/'assets/pronunciations.json'
-    pronunciations = json.loads(pronunciation_path.read_text(encoding='utf-8'))
     groups = {'common': '常用詞擴充', 'reading': '閱讀詞擴充'}
     known = {card['word'].casefold() for card in catalog['words']}
     expansion_words = []
@@ -190,7 +197,7 @@ if review_path.exists():
     page = sources.read_text(encoding='utf-8')
     sources.write_text(page.replace('</body>', '<section><h2>擴充常用字庫</h2>'
         '<p><a href="assets/catalog-expansion-LICENSE.txt">詞彙與中文釋義的來源及授權</a></p>'
-        '<p>原先使用裝置語音的擴充單字，由 <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</a> 生成美式英文發音。</p>'
+        '<p>基礎字庫的整字發音與擴充字庫的合成發音，由 <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</a> 生成美式英文語音。</p>'
         '<p>拼讀提示參考 <a href="https://github.com/cmusphinx/cmudict">CMUdict 美式讀音詞典</a>。'
         '<a href="assets/cmudict-LICENSE.txt">CMUdict 授權</a></p>'
         '<p>字卡插圖由單字小花園組圖，部分圖形來自 <a href="https://github.com/googlefonts/noto-emoji">Noto Emoji</a>。'
