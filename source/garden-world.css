@@ -493,17 +493,18 @@
 [data-fen-face="surprised"] .fen-face-surprised,
 [data-fen-face="blink"] .fen-face-blink { opacity:1; }
 :is([data-fen-face="smile"],[data-fen-face="wink"],[data-fen-face="surprised"],[data-fen-face="blink"]) .fen-face-neutral { opacity:0; }
-.fen-foot { width:19%; height:26%; top:74%; transform-origin:50% 14%; }
-.fen-foot-left { left:36%; rotate:8deg; }
-.fen-foot-right { left:57%; rotate:-9deg; }
+.fen-foot { width:19%; height:25%; top:75%; transform-origin:50% 92%; transition:transform .17s ease, translate .17s ease, rotate .28s ease; }
+.fen-foot-left { left:36%; rotate:4deg; }
+.fen-foot-right { left:57%; top:74%; rotate:-5deg; }
 .fen-arm { width:29%; height:29%; top:50%; left:64%; transform-origin:15% 82%; opacity:0; }
-[data-creature="fen-fen"][data-motion="walk"]:not([data-fen-hold]) .fen-torso { animation:fen-toddle .66s ease-in-out infinite; }
-[data-creature="fen-fen"][data-motion="walk"]:not([data-fen-hold]) .fen-foot { animation:fen-step 1.32s ease-in-out infinite; }
-[data-creature="fen-fen"][data-motion="walk"]:not([data-fen-hold]) .fen-foot-right { animation-delay:-.66s; }
-[data-creature="fen-fen"][data-motion="fly"] .fen-pose { transform:translateY(-3%) rotate(var(--fen-bank,16deg)); scale:1.05 .94; }
+[data-fen-walk] .fen-foot { transition:none; }
+[data-fen-walk] .fen-foot-left { transform:var(--fen-step-left); rotate:0deg; }
+[data-fen-walk] .fen-foot-right { transform:var(--fen-step-right); rotate:0deg; }
+[data-fen-walk] .fen-torso { animation:none; transform:translateY(var(--fen-weight-lift)) rotate(var(--fen-weight-lean)); }
+[data-creature="fen-fen"][data-motion="fly"] .fen-pose { transform:translateY(-3%) rotate(var(--fen-bank,16deg)); scale:1.03 .97; }
 [data-creature="fen-fen"][data-motion="fly"] .fen-head { animation:fen-glide 2s ease-in-out infinite; }
-[data-creature="fen-fen"][data-motion="fly"] .fen-foot { animation:fen-kick 1.9s ease-in-out infinite; }
-[data-creature="fen-fen"][data-motion="fly"] .fen-foot-right { animation-delay:-.58s; }
+[data-creature="fen-fen"][data-motion="fly"] .fen-foot-left { translate:7% -13%; rotate:9deg; }
+[data-creature="fen-fen"][data-motion="fly"] .fen-foot-right { translate:-9% -18%; rotate:-11deg; }
 [data-creature="fen-fen"][data-boarding] .fen-puppet {
   scale:var(--fen-seat-scale,1); clip-path:inset(0 0 var(--fen-seat-clip,0%)); transform-origin:50% 0%;
 }
@@ -529,14 +530,7 @@
 .flowerbed-world[data-paused="true"] .fen-puppet *,
 .flowerbed-world[data-in-view="false"] .garden-saucer .fen-puppet * { animation-play-state:paused !important; }
 @keyframes fen-breathe { 0%,100% { transform:none; } 50% { transform:scale(1.016,1.027) rotate(-1deg); } }
-@keyframes fen-toddle { 0%,100% { transform:none; } 50% { transform:translateY(-3%) rotate(-4deg); } }
-@keyframes fen-step {
-  0%,100% { transform:translateX(-13%) rotate(-17deg); }
-  39% { transform:translate(19%,-18%) rotate(19deg); }
-  58% { transform:translate(25%,0) rotate(12deg); }
-}
 @keyframes fen-glide { 0%,100% { transform:rotate(-7deg); } 50% { transform:translateY(-4%) rotate(3deg); } }
-@keyframes fen-kick { 0%,100% { transform:translate(-9%,-8%) rotate(-28deg); } 48% { transform:translate(24%,-22%) rotate(17deg); } }
 @keyframes fen-wave {
   0%,100% { opacity:0; transform:translate(-45%,24%) rotate(35deg) scale(.55); }
   15%,80% { opacity:1; }

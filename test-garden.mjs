@@ -392,6 +392,35 @@ assert.equal(motion.greetFenFen(fenButton),undefined);
 life.scene.dataset.paused='false';
 console.log('PASS: Fen Fen greeting poses expire, change expression, and respect pause');
 
+for (const [dx,dy] of [[120,0],[-120,-42],[2,35]]) {
+  const width=100;
+  const length=Math.hypot(dx,dy);
+  const steps=Math.max(2,Math.round(length/(width*.135)));
+  for (const end of [0,1]) {
+    const frame=motion.fenWalkFrame(dx,dy,width,end);
+    for(const paw of [frame.left,frame.right]) assert(Math.hypot(...paw)<1e-6);
+  }
+  for (let step=0;step<steps;step++) {
+    const leftSteps=(step%2===0)===(dx<0);
+    const paws=(progress)=>{
+      const frame=motion.fenWalkFrame(dx,dy,width,progress);
+      const planted=leftSteps?frame.right:frame.left;
+      return [dx*progress+planted[0],dy*progress+planted[1]];
+    };
+    const first=paws((step+.2)/steps);
+    const second=paws((step+.8)/steps);
+    assert(Math.hypot(first[0]-second[0],first[1]-second[1])<1e-6);
+    if (step===0) continue;
+    const end=step/steps;
+    const previous=motion.fenWalkFrame(dx,dy,width,end-1e-6);
+    const next=motion.fenWalkFrame(dx,dy,width,end);
+    for (const paw of ['left','right']) {
+      assert(Math.hypot(previous[paw][0]-next[paw][0],previous[paw][1]-next[paw][1])<.001);
+    }
+  }
+}
+console.log('PASS: Fen Fen keeps one paw planted on diagonal and level routes and settles both at stops');
+
 const playedGardenCalls = [];
 Object.assign(motion,{
   Audio:class {

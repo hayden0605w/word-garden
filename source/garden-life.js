@@ -92,6 +92,51 @@ function gardenStep(leg,time) {
   return {x,y:baseY-Math.min(lift,Math.max(0,baseY-leg.airTop)),rise,pose,t};
 }
 
+function fenWalkFrame(dx,dy,width,progress) {
+  const distance=Math.hypot(dx,dy);
+  if (!distance) return {left:[0,0],right:[0,0],lift:0,lean:0};
+  const steps=Math.max(2,Math.round(distance/(width*.135)));
+  const stride=distance/steps;
+  const step=Math.min(steps-1,Math.floor(progress*steps));
+  const phase=progress*steps-step;
+  const swing=gardenEase(gardenUnit((phase-.09)/.81));
+  const contact=index=>index<0 ? 0 : index>=steps-2 ? distance : (index+1.35)*stride;
+  const travelled=distance*progress;
+  // The supporting paw stays at its last contact point as the body moves over it.
+  const planted=contact(step-1)-travelled;
+  const landing=contact(step);
+  const stepping=contact(step-2)+(landing-contact(step-2))*swing-travelled;
+  const lift=Math.sin(Math.PI*swing)**1.5*Math.min(width*.042,stride*.36);
+  const leftSteps=(step%2===0)===(dx<0);
+  const support=[dx/distance*planted,dy/distance*planted];
+  const moving=[dx/distance*stepping,dy/distance*stepping-lift];
+  return {
+    left:leftSteps?moving:support,
+    right:leftSteps?support:moving,
+    lift:-width*.015*Math.sin(Math.PI*phase)**2,
+    lean:(leftSteps?1:-1)*1.8*Math.sin(Math.PI*phase)**2
+  };
+}
+
+function poseFenWalk(friend,fromX,fromY,toX,toY,progress) {
+  if (!friend.fenWalkSize) return;
+  const {x,y,width}=friend.fenWalkSize;
+  const {left,right,lift,lean}=fenWalkFrame((toX-fromX)*x,(toY-fromY)*y,width,progress);
+  const legLength=width*.23;
+  const pose=([offsetX,offsetY])=>{
+    // Keep the ankle at its contact point and the upper end tucked into the torso.
+    const reach=Math.max(legLength*.65,legLength+offsetY);
+    const angle=Math.atan2(offsetX,reach)*180/Math.PI;
+    return `translate(${offsetX.toFixed(2)}px,${offsetY.toFixed(2)}px) skewX(${angle.toFixed(2)}deg) scaleY(${(reach/legLength).toFixed(3)})`;
+  };
+  const {button}=friend;
+  button.dataset.fenWalk='';
+  button.style.setProperty('--fen-step-left',pose(left));
+  button.style.setProperty('--fen-step-right',pose(right));
+  button.style.setProperty('--fen-weight-lift',lift.toFixed(2)+'px');
+  button.style.setProperty('--fen-weight-lean',lean.toFixed(2)+'deg');
+}
+
 // Allow animals on separate paths to pass behind one another. Keep their feet apart.
 function gardenClearance(friend,x,y,other,otherX,otherY) {
   return Math.hypot((x-otherX)/(friend.spaceX+other.spaceX),(y-otherY)/(friend.spaceY+other.spaceY));
@@ -164,7 +209,15 @@ function moveGardenFriend(friend,elapsed,friends) {
   friend.yielding=button.matches('[data-greeting], [data-fen-hold], :focus-visible, :disabled') ||
     button.matches(':hover') && matchMedia('(hover: hover)').matches;
   // Finish the current hop or flight before stopping for a pointer or keyboard focus.
-  if (friend.yielding && button.dataset.hop!=='air' && button.dataset.motion!=='fly') return;
+  if (friend.yielding && button.dataset.hop!=='air' && button.dataset.motion!=='fly') {
+    if (friend.id==='fen-fen' && button.dataset.motion==='walk') {
+      friend.leg=null;
+      friend.rest=.3;
+      button.dataset.motion='idle';
+      delete button.dataset.fenWalk;
+    }
+    return;
+  }
   if (!friend.leg) {
     friend.rest-=elapsed;
     if (friend.rest>0) return;
@@ -179,7 +232,12 @@ function moveGardenFriend(friend,elapsed,friends) {
   const step=gardenStep(leg,leg.progress);
   const walking=button.dataset.motion!=='fly';
   if (walking && !leg.blocked && !canAdvanceOnGround(friend,step,friends)) leg.blocked=true;
-  if (!leg.blocked) placeGardenFriend(friend,step.x,step.y);
+  if (!leg.blocked) {
+    placeGardenFriend(friend,step.x,step.y);
+    if (friend.id==='fen-fen' && walking) {
+      poseFenWalk(friend,leg.fromX,leg.fromY,leg.x,leg.y,gardenEase(step.t));
+    }
+  }
   if (leg.hops) {
     button.dataset.hop=step.pose;
     button.style.setProperty('--hop-lift',(-step.rise).toFixed(2)+'%');
@@ -193,6 +251,7 @@ function moveGardenFriend(friend,elapsed,friends) {
     friend.rest=leg.blocked?gardenRandom(.4,1.2):gardenRandom(1.4,5.5);
     button.dataset.motion='idle';
     delete button.dataset.hop;
+    delete button.dataset.fenWalk;
   }
 }
 
@@ -285,6 +344,7 @@ function startGardenSaucer(life) {
   const x=Math.max(24,Math.min(76,fen.x+(fen.x<50?14:-14)));
   const y=Math.max(65,Math.min(82,fen.y+3));
   fen.leg=null;
+  delete fen.button.dataset.fenWalk;
   clearFenFenGesture(fen);
   delete fen.button.dataset.backFromFlight;
   fen.button.dataset.motion='idle';
@@ -322,8 +382,11 @@ function moveGardenSaucer(life,elapsed) {
       if (seatTime>0) poseGardenSaucerSeat(fen,seat,seatTime);
       const rampX=x+(flight.fromX<x?-9:9);
       const rampY=y+1;
-      placeGardenFriend(fen,flight.fromX+(rampX-flight.fromX)*smooth(t)+(x-rampX)*seatTime,
-        flight.fromY+(rampY-flight.fromY)*smooth(t)+(seat.rise-1)*seatTime-Math.sin(Math.PI*seatTime)*5);
+      const walk=smooth(t);
+      if (t<1) poseFenWalk(fen,flight.fromX,flight.fromY,rampX,rampY,walk);
+      else delete fen.button.dataset.fenWalk;
+      placeGardenFriend(fen,flight.fromX+(rampX-flight.fromX)*walk+(x-rampX)*seatTime,
+        flight.fromY+(rampY-flight.fromY)*walk+(seat.rise-1)*seatTime-Math.sin(Math.PI*seatTime)*5);
     }
     phase='landed';
   } else if (time<9.55) {
@@ -418,6 +481,7 @@ function measureGardenFriends(scene,friends) {
     friend.airTop=(size*(friend.id==='butterfly'?.54:.82)+4)/height*100;
     friend.spaceX=size*.36/width*100;
     friend.spaceY=size*(friend.route.hop?.25:.2)/height*100;
+    if (friend.id==='fen-fen') friend.fenWalkSize={x:width/100,y:height/100,width:size-8};
   }
 }
 
