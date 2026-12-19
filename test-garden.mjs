@@ -318,3 +318,31 @@ tapTime=6150;
 assert.equal(motion.tapFenFen(fenButton),false);
 assert(shuttle.hidden);
 console.log('PASS: triple tap calls the saucer, which departs and returns with Fen Fen before leaving empty');
+
+const playedGardenCalls = [];
+Object.assign(motion,{
+  Audio:class {
+    constructor(src){this.src=src;this.paused=true;}
+    getAttribute(name){return name==='src' ? this.src : null;}
+    play(){this.paused=false;playedGardenCalls.push(this.src);return Promise.resolve();}
+    pause(){this.paused=true;}
+  },
+  stopPronunciation:()=>motion.stopGardenCall(),
+  playingAudio:null,
+  window:{}
+});
+motion.playGardenCall('bird',true);
+motion.stopGardenCall();
+motion.playGardenCall('rabbit');
+motion.stopGardenCall();
+motion.playGardenCall('fen-fen');
+motion.playGardenCall('fen-fen',true);
+motion.playGardenCall('fen-fen',true);
+motion.toggleGardenSound({setAttribute(){}});
+motion.playGardenCall('rabbit',true);
+assert.deepEqual(playedGardenCalls,[
+  'assets/garden/calls/bird.mp3?v=robin-song',
+  'assets/garden/calls/rabbit.mp3',
+  'assets/garden/calls/fen-fen.mp3'
+]);
+console.log('PASS: updated bird song, rabbit call, tap-only Fen Fen voice and mute');

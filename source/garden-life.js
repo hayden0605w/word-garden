@@ -14,7 +14,15 @@ const gardenRoaming = {
   'share-bear': {bounds:[14,75,62,89],speed:4.6},
   'hopeful-heart-bear': {bounds:[23,86,61,89],speed:4.6}
 };
-const animalCalls = new Set(['bird','duck','cat','squirrel','owl']);
+const animalCalls = new Map([
+  ['bird',{file:'bird.mp3?v=robin-song'}],
+  ['duck',{file:'duck.mp3'}],
+  ['cat',{file:'cat.mp3'}],
+  ['squirrel',{file:'squirrel.mp3'}],
+  ['owl',{file:'owl.mp3'}],
+  ['rabbit',{file:'rabbit.mp3'}],
+  ['fen-fen',{file:'fen-fen.mp3',tapOnly:true}]
+]);
 const fenFenTaps = new WeakMap();
 let gardenLife, gardenCall, gardenSoundUnlocked = false;
 let gardenSoundOn = true;
@@ -38,11 +46,14 @@ function toggleGardenSound(button) {
 
 function playGardenCall(id, tapped = false) {
   if (tapped) gardenSoundUnlocked = true;
-  if (!gardenSoundOn || !gardenSoundUnlocked || !animalCalls.has(id)) return;
+  const clip = animalCalls.get(id);
+  if (!gardenSoundOn || !gardenSoundUnlocked || !clip || clip.tapOnly && !tapped) return;
+  const url = `assets/garden/calls/${clip.file}`;
+  if (clip.tapOnly && gardenCall?.getAttribute('src')===url && !gardenCall.paused) return;
   if (!tapped && (gardenCall && !gardenCall.paused || playingAudio || window.speechSynthesis?.speaking)) return;
   if (tapped) stopPronunciation();
   else stopGardenCall();
-  const call = new Audio(`assets/garden/calls/${id}.mp3`);
+  const call = new Audio(url);
   call.volume = tapped ? .65 : .3;
   gardenCall = call;
   call.play().catch(()=>{if (gardenCall===call) gardenCall=undefined;});
@@ -265,7 +276,7 @@ function startGardenLife() {
     if (document.hidden || scene.dataset.paused==='true' || scene.closest('[data-editing="true"]')) return;
     life.nextCall-=elapsed;
     if (life.nextCall<=0 && gardenSoundUnlocked && gardenSoundOn) {
-      const audible=friends.filter(friend=>animalCalls.has(friend.id));
+      const audible=friends.filter(friend=>animalCalls.has(friend.id) && !animalCalls.get(friend.id).tapOnly);
       if (audible.length) playGardenCall(audible[Math.floor(Math.random()*audible.length)].id);
       life.nextCall=gardenRandom(28,62);
     }
