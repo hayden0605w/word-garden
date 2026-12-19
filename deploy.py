@@ -1,6 +1,30 @@
 from pathlib import Path
 import argparse,csv,hashlib,io,json,re,zipfile,shutil
 from expansion_art import make_illustrations
+
+
+def unpack_audio_collection(pack, target, expected, filename_pattern):
+    """Extract checksum-verified MP3 parts and require exact coverage."""
+    target.mkdir(parents=True, exist_ok=True)
+    packaged = set()
+    for entry in json.loads((pack / 'parts.json').read_text()):
+        if not re.fullmatch(r'\d{3}\.part', entry['file']):
+            raise ValueError('Invalid audio archive part name')
+        part = (pack / entry['file']).read_bytes()
+        if len(part) != entry['size'] or hashlib.sha256(part).hexdigest() != entry['sha256']:
+            raise ValueError('Audio checksum failed: ' + str(pack / entry['file']))
+        with zipfile.ZipFile(io.BytesIO(part)) as archive:
+            names = archive.namelist()
+            files = set(names)
+            if len(names) != len(files) or files & packaged or not files <= expected or any(
+                    not re.fullmatch(filename_pattern, file) for file in files):
+                raise ValueError('Audio archive does not match the catalog: ' + str(pack / entry['file']))
+            archive.extractall(target)
+            packaged.update(files)
+    if packaged != expected:
+        raise ValueError('Incomplete audio archive: ' + str(pack))
+
+
 parser = argparse.ArgumentParser(description='Assemble the static Word Garden site.')
 parser.add_argument('--illustration-font', type=Path, default=Path('/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'))
 args = parser.parse_args()
@@ -13,28 +37,10 @@ for image in ('garden-meadow.webp','fen-fen.webp','fen-fen-poses.webp','fen-fen-
               'lan-lan.webp','lan-lan-poses.webp','lan-lan-flight.webp'):
     shutil.copy2(root/'source/images'/image, out/'assets'/image)
 shutil.copytree(root/'source/images/garden', out/'assets/garden', dirs_exist_ok=True)
-example_audio_dir = out/'assets/example-audio'
-example_audio_dir.mkdir(exist_ok=True)
 example_pack = root/'example-audio-parts'
 example_clips = json.loads((example_pack/'catalog.json').read_text())
-expected_example_files = {clip['file'] for clip in example_clips.values()}
-packaged_example_files = set()
-for entry in json.loads((example_pack/'parts.json').read_text()):
-    if not re.fullmatch(r'\d{3}\.part', entry['file']):
-        raise ValueError('Invalid example audio archive part name')
-    part = (example_pack/entry['file']).read_bytes()
-    if len(part) != entry['size'] or hashlib.sha256(part).hexdigest() != entry['sha256']:
-        raise ValueError('Example audio checksum failed: '+entry['file'])
-    with zipfile.ZipFile(io.BytesIO(part)) as archive:
-        names = archive.namelist()
-        files = set(names)
-        if len(names) != len(files) or files & packaged_example_files or not files <= expected_example_files or any(
-                not re.fullmatch(r'\d{4}\.mp3', file) for file in files):
-            raise ValueError('Example audio archive does not match the catalog: '+entry['file'])
-        archive.extractall(example_audio_dir)
-        packaged_example_files.update(files)
-if packaged_example_files != expected_example_files:
-    raise ValueError('Example audio archive is incomplete')
+unpack_audio_collection(example_pack, out/'assets/example-audio',
+                        {clip['file'] for clip in example_clips.values()}, r'\d{4}\.mp3')
 manifest=root/'assets-parts/manifest.json'
 if manifest.exists():
     chunks=[]
@@ -117,10 +123,12 @@ if review_path.exists():
                        args.illustration_font, list(review))
 
     expansion = root / 'source/catalog-expansion.tsv'
-    pronunciations = json.loads((out/'assets/pronunciations.json').read_text(encoding='utf-8'))
+    pronunciation_path = out/'assets/pronunciations.json'
+    pronunciations = json.loads(pronunciation_path.read_text(encoding='utf-8'))
     groups = {'common': '常用詞擴充', 'reading': '閱讀詞擴充'}
     known = {card['word'].casefold() for card in catalog['words']}
     expansion_words = []
+    kokoro_files = set()
     with expansion.open(encoding='utf-8', newline='') as stream:
         for row in csv.DictReader(stream, delimiter='\t'):
             word, meaning = row['word'], row['zh']
@@ -132,6 +140,11 @@ if review_path.exists():
             known.add(key)
             expansion_words.append(word)
             audio = pronunciations.get(key)
+            if audio is None:
+                filename = key + '.mp3'
+                kokoro_files.add(filename)
+                audio = {'url': 'assets/word-audio/' + filename, 'kind': 'kokoro'}
+                pronunciations[key] = audio
             catalog['words'].append({
                 'id': 'common-' + hashlib.sha256(key.encode()).hexdigest()[:20],
                 'word': word,
@@ -140,10 +153,14 @@ if review_path.exists():
                 'emoji': '📘',
                 'aliases': [row['alias']] if row['alias'] else [],
                 'expanded': True,
-                'audioReady': bool(audio),
-                'audioMode': 'composite' if audio and audio.get('composite') else 'recording' if audio else 'speech',
-                'audioNote': audio.get('note', '') if audio else '',
+                'audioReady': True,
+                'audioMode': 'kokoro' if audio.get('kind') == 'kokoro' else
+                             ('composite' if audio.get('composite') else 'recording'),
+                'audioNote': audio.get('note', ''),
             })
+    unpack_audio_collection(root/'word-audio-parts', out/'assets/word-audio', kokoro_files,
+                            r"[a-z][a-z .'-]{0,59}\.mp3")
+    pronunciation_path.write_text(json.dumps(pronunciations, ensure_ascii=False, separators=(',', ':')))
     catalog['words'].sort(key=lambda card: card['word'].casefold())
     catalog['expandedCount'] = len(catalog['words']) - catalog['reviewedCount']
     catalog['readyCount'] = sum(card['audioReady'] for card in catalog['words'])
@@ -156,6 +173,7 @@ if review_path.exists():
     page = sources.read_text(encoding='utf-8')
     sources.write_text(page.replace('</body>', '<section><h2>擴充常用字庫</h2>'
         '<p><a href="assets/catalog-expansion-LICENSE.txt">詞彙與中文釋義的來源及授權</a></p>'
+        '<p>原先使用裝置語音的擴充單字，由 <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro-82M</a> 生成美式英文發音。</p>'
         '<p>拼讀提示參考 <a href="https://github.com/cmusphinx/cmudict">CMUdict 美式讀音詞典</a>。'
         '<a href="assets/cmudict-LICENSE.txt">CMUdict 授權</a></p>'
         '<p>字卡插圖由單字小花園組圖，部分圖形來自 <a href="https://github.com/googlefonts/noto-emoji">Noto Emoji</a>。'

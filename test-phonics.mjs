@@ -205,7 +205,10 @@ const wordSpeech = vm.createContext({
 vm.runInContext('let speechRequest=0, playingAudio=null;' +
   template.slice(template.indexOf('let audioStatusTimer='),template.indexOf('let navigationId=')),wordSpeech);
 wordSpeech.audioStatus = () => {};
-wordSpeech.lookupAudio = async word => [{url:`/audio/${word}.mp3`}];
+wordSpeech.lookupAudio = async word => {
+  if (word === 'stroll') throw Error('no recording');
+  return [{url:word === 'abandon' ? '/assets/word-audio/abandon.mp3' : `/audio/${word}.mp3`}];
+};
 const phrase = 'The sky is blue today.';
 async function beginWordRecording(example) {
   const finished = wordSpeech.speak('blue',false,example);
@@ -259,6 +262,19 @@ naturalClip.onerror();
 await new Promise(setImmediate);
 assert.equal(utterances.length,7);
 assert.equal(utterances.at(-1).text,phrase);
+
+// A saved card or an out-of-date catalog must still use the indexed audio.
+wordSpeech.catalogData.words.push({word:'abandon',expanded:true,audioReady:false});
+const expansionSentence = 'We had to abandon our tent in the storm.';
+wordSpeech.exampleAudioPath = sentence => sentence===expansionSentence ? '/examples/abandon.mp3' : undefined;
+const expansionSpeech = wordSpeech.speak('abandon',false,expansionSentence);
+await new Promise(setImmediate);
+assert.equal(recordings.at(-1).url,'/assets/word-audio/abandon.mp3');
+recordings.at(-1).end();
+await expansionSpeech;
+assert.equal(recordings.at(-1).url,'/examples/abandon.mp3');
+recordings.at(-1).end();
+assert.equal(utterances.length,7);
 console.log('PASS: answer plays word then English example, with saved example audio, fallback, replay and cancellation');
 
 const audioInstances = [];

@@ -9,6 +9,8 @@ assert(expandedCatalog.words.length>=5000);
 assert.equal(new Set(expandedCatalog.words.map(card=>card.id)).size,expandedCatalog.words.length);
 const existingWords=new Set(catalog.map(card=>card.word.toLowerCase()));
 const expansionImages = new Set();
+const pronunciations = JSON.parse(fs.readFileSync('_site/assets/pronunciations.json','utf8'));
+const kokoroWords = new Set();
 for (const row of expansion) {
   const key=row.word.toLowerCase();
   assert(!existingWords.has(key), 'Duplicated expansion entry: '+row.word);
@@ -16,10 +18,19 @@ for (const row of expansion) {
   assert.match(row.word,/^[A-Za-z][A-Za-z .'-]{0,59}$/);
   assert(row.zh.trim()&&row.zh.length<=100,row.word);
   assert(['常用詞擴充','閱讀詞擴充'].includes(row.category),row.word);
+  assert.equal(row.audioReady,true,row.word);
+  assert(fs.statSync('_site/' + pronunciations[key].url).size>500,row.word);
+  if (row.audioMode === 'kokoro') {
+    assert.equal(pronunciations[key].kind,'kokoro',row.word);
+    assert.equal(pronunciations[key].url,`assets/word-audio/${key}.mp3`,row.word);
+    kokoroWords.add(key);
+  }
   const picture = fs.readFileSync(`_site/assets/expansion-art/${encodeURIComponent(key)}.webp`);
   assert.equal(picture.toString('ascii', 8, 12), 'WEBP', row.word);
   expansionImages.add(createHash('sha256').update(picture).digest('hex'));
 }
+assert(kokoroWords.has('abandon') && kokoroWords.has('my') && kokoroWords.has('false'));
+for (const word of ['bush','ocean','blue','mountain']) assert.notEqual(pronunciations[word].kind,'kokoro',word);
 assert(expansionImages.size > expansion.length * 0.85, 'Expansion illustrations reuse too few distinct scenes');
 assert(expansion.some(card=>card.word==='abandon'&&card.zh.includes('放棄')));
 assert(expansion.some(card=>card.word==='sustainable'&&card.zh.includes('永續')));
@@ -87,5 +98,6 @@ ctx.db.cards = Array.from({length:2000},(_,index)=>({word:'existing'+index}));
 assert.equal(ctx.addCatalogCards([myCard.id]).count,0);
 assert.equal(ctx.db.cards.length,2000);
 console.log('PASS: multi-card add, exact spelling, case, phrases, duplicate prevention and existing collection limit');
+console.log(`PASS: ${kokoroWords.size} Kokoro word clips and complete expansion audio coverage`);
 console.log(`PASS: ${expansion.length} expansion picture files, ${expansionImages.size} distinct scenes and legacy card rendering`);
 console.log(`PASS: ${catalog.length} base picture files, ${new Set(baseImages.values()).size} distinct scenes, case variants and custom content preservation`);

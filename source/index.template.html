@@ -296,7 +296,7 @@ function safeHttps(value){try{let url=new URL(value.startsWith('//')?'https:'+va
 let staticPronunciations=null;async function lookupAudio(word){const key=word.toLowerCase();if(pronunciationCache.has(key))return pronunciationCache.get(key);if(!staticPronunciations){const response=await fetch(new URL('assets/pronunciations.json',document.baseURI),{cache:'no-cache'});if(!response.ok)throw Error('audio unavailable');staticPronunciations=await response.json()}const record=Object.hasOwn(staticPronunciations,key)?staticPronunciations[key]:null;if(!record)throw Error('no recording');const clips=[{...record,url:new URL(record.url,document.baseURI).href}];pronunciationCache.set(key,clips);return clips}
 function fallbackSpeech(word,slow,request,reason='connection',onEnd){
   if(request!==speechRequest)return;
-  audioStatus(reason==='no recording'?'🔊 播放中':reason==='NotAllowedError'?'瀏覽器阻擋播放，請再按一次發音。':'字典連線或音檔播放失敗，改用裝置語音。');
+  audioStatus(reason==='no recording'?'🔊 播放中':reason==='NotAllowedError'?'瀏覽器阻擋播放，請再按一次發音。':'音檔暫時無法播放，改用裝置語音。');
   if(!('speechSynthesis'in window)){audioStatus('發音暫時無法播放，請稍後重試。');return}
   const utterance=new SpeechSynthesisUtterance(word);
   utterance.lang='en-US';
@@ -352,8 +352,6 @@ async function speak(word,slow=false,example){
   stopPronunciation();
   const request=++speechRequest;
   const afterWord=example?()=>speakExample(example,request):undefined;
-  const card=catalogData?.words.find(entry=>entry.word===word);
-  if(card?.expanded&&!card.audioReady){fallbackSpeech(word,slow,request,'no recording',afterWord);return}
   audioStatus('正在載入已保存的發音…',0);
   try{
     const clips=await lookupAudio(word);
@@ -373,7 +371,7 @@ async function speak(word,slow=false,example){
     throw lastError||Error('no recording');
   }catch(error){
     if(request!==speechRequest)return;
-    console.warn('Dictionary pronunciation:',error.name,error.message);
+    console.warn('Word pronunciation:',error.name,error.message);
     fallbackSpeech(word,slow,request,error.name==='NotAllowedError'?error.name:error.message,afterWord);
   }
 }
@@ -456,7 +454,7 @@ function catalogList() {
     `找到 ${matches.length} 筆 · 第 ${catalogPage + 1} / ${pages} 頁`;
   document.getElementById('catalog-list').innerHTML = catalogPageCards.map(x => {
     const added = collected.has(x.word);
-    const audioLabel = x.audioReady ? (x.audioMode === 'composite' ? '🎧 已保存組合真人錄音' : '🎧 已保存真人錄音') :
+    const audioLabel = x.audioReady ? (x.audioMode === 'kokoro' ? '🎧 內建美式發音' : x.audioMode === 'composite' ? '🎧 已保存組合真人錄音' : '🎧 已保存真人錄音') :
       (x.expanded ? '🔊 裝置美式語音' : '💬 尚無保存的真人錄音');
     return `<article class="panel mini">
       <button type="button" class="icon card-audio-image" data-preview="${x.id}" aria-label="播放 ${esc(x.word)} 的發音">${art(x)}</button>
@@ -496,7 +494,7 @@ function catalogList() {
   });
   refreshCatalogSelection();
 }
-function fillFromCatalog(x){for(const key of ['word','zh','emoji'])document.getElementById(key).value=x[key];showExampleFields(cardExample(x));updateMeaningPreview();document.getElementById('word-suggestions').replaceChildren();document.getElementById('formerror').textContent=x.audioReady?'✓ 已帶入字庫資料與保存的真人錄音。':'✓ 已帶入字庫資料。這個字目前尚無保存的真人錄音。'}
+function fillFromCatalog(x){for(const key of ['word','zh','emoji'])document.getElementById(key).value=x[key];showExampleFields(cardExample(x));updateMeaningPreview();document.getElementById('word-suggestions').replaceChildren();document.getElementById('formerror').textContent=x.audioReady?'✓ 已帶入字庫資料與內建發音。':'✓ 已帶入字庫資料。這個字目前尚無內建發音。'}
 document.getElementById('word').addEventListener('input',async e=>{const q=e.target.value.trim().toLowerCase();const holder=document.getElementById('word-suggestions');holder.replaceChildren();if(!q||editId)return;try{const data=await loadCatalog();if(document.getElementById('word').value.trim().toLowerCase()!==q)return;const exact=data.words.filter(x=>x.word.toLowerCase()===q);const matches=[...exact,...data.words.filter(x=>x.word.toLowerCase()!==q&&(x.word.toLowerCase().startsWith(q)||x.aliases.some(a=>a.toLowerCase().startsWith(q))))].slice(0,6);for(const x of matches){const b=document.createElement('button');b.type='button';b.style.cssText='display:block;width:100%;text-align:left;border-bottom:1px solid #e5eadb;padding:10px';b.innerHTML=`${esc(x.emoji)} ${esc(x.word)} · ${zhText(x.zh)}`;b.onclick=()=>fillFromCatalog(x);holder.appendChild(b)}}catch{}});
 function backup(){let url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='word-garden-backup.json';a.click();URL.revokeObjectURL(url)}document.getElementById('importer').onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(file.size>10000000)throw Error();let data=JSON.parse(await file.text());if(!Array.isArray(data.cards)||!data.cards.every(c=>typeof c.word==='string'&&validWord(c.word)&&typeof c.zh==='string'&&(!c.image||/^https:\/\//.test(c.image)||/^\/user-images\/[a-f0-9]{64}$/.test(c.image)||/^data:image\/(png|jpeg|webp|gif);base64,/.test(c.image))))throw Error();const importedGardenEvents=mergeGardenEvents(db.garden?.events,data.garden?.events);let n=0;for(let c of data.cards){if(db.cards.some(x=>x.word===c.word))continue;db.cards.push({id:(Date.now().toString(36)+Math.random().toString(36).slice(2)),word:c.word,zh:c.zh.slice(0,100),emoji:String(c.emoji||'🌱').slice(0,12),image:c.image||'',due:Number.isFinite(c.due)?c.due:0,interval:Number.isFinite(c.interval)?c.interval:0,reps:Number.isFinite(c.reps)?c.reps:0,...(normalizeCardExample(c.example)?{example:normalizeCardExample(c.example)}:{})});n++}db.garden={events:importedGardenEvents,flowerbed:mergeFlowerbeds(db.garden?.flowerbed,data.garden?.flowerbed)};if(save()){alert(`匯入了 ${n} 張新字卡，重複單字已略過。`);renderCards()}}catch{alert('無法匯入，請選擇本站匯出的 JSON 備份。')}e.target.value=''};
 /* EXAMPLES_CLIENT */
