@@ -320,23 +320,17 @@
 .garden-project-card.animal-card:is([data-animal="fen-fen"],[data-animal="hopeful-heart-bear"]) { background:#fbecf2; border-color:#e9c5d9; }
 .animal-portrait { display:inline-block; width:58px; height:58px; object-fit:contain; vertical-align:middle; }
 .animal-card h4 > span { display:inline-block; vertical-align:middle; }
-.garden-critter-sprite, .garden-critter-active {
+.garden-critter-sprite {
   background: var(--critter-image) center top / 100% var(--critter-sheet-height,200%) no-repeat;
 }
 .mian-mian-sprite { --critter-sheet-height: 400%; }
 .garden-critter-sprite:not(.animal-portrait) { position:relative; display:block; width:100%; aspect-ratio:1; }
-.garden-critter-active { position:absolute; inset:0; opacity:0; background-position:center bottom; }
 .garden-critter-sprite:not(.animal-portrait) { background-image:none; }
+/* The atlas exposes exactly one frame, including during takeoff and landing. */
 .garden-critter-sprite:not(.animal-portrait)::before {
   position:absolute; inset:0; content:"";
-  background: var(--critter-image) center top / 100% var(--critter-sheet-height,200%) no-repeat;
-  animation: critter-quiet-pose var(--pose-pace, 7s) step-end var(--pose-delay, 0s) infinite;
+  background: var(--critter-image) center var(--critter-pose,0%) / 100% var(--critter-sheet-height,200%) no-repeat;
 }
-.garden-critter-active {
-  animation: critter-active-pose var(--pose-pace, 7s) step-end var(--pose-delay, 0s) infinite;
-}
-@keyframes critter-quiet-pose { 0%, 22%, 55%, 100% {opacity:1} 9%, 48% {opacity:0} }
-@keyframes critter-active-pose { 0%, 22%, 55%, 100% {opacity:0} 9%, 48% {opacity:1} }
 .animal-card button:disabled { opacity: .8; background: #e7ecdc; color: #345038; }
 .animal-card .tag { align-self: flex-start; }
 .flowerbed-world .habitat-buddy {
@@ -344,7 +338,7 @@
   z-index: 4;
   top: var(--animal-y);
   left: var(--animal-x);
-  width: var(--critter-width, clamp(54px,9%,101px));
+  width: calc(var(--critter-width, clamp(54px,9%,101px)) * var(--animal-scale,1));
   min-width: 44px;
   min-height: 44px;
   padding: 2px 4px;
@@ -356,12 +350,12 @@
   filter: drop-shadow(1px 4px 3px #25412268);
 }
 /* The scene supplies positions and directions; each sprite supplies its own gait. */
-.flowerbed-world [data-creature] { animation: none; }
+.flowerbed-world [data-creature] { animation:none; z-index:var(--creature-depth,4); }
 .flowerbed-world [data-creature][hidden], .garden-saucer[hidden] { display: none; }
 .flowerbed-world .flowerbed-buddy-rabbit { bottom:auto; top:88%; translate:-50% -82%; }
 .habitat-buddy[data-creature="hedgehog"] { --critter-width:clamp(49px,7.4%,87px); }
 .habitat-buddy[data-creature="turtle"] { --critter-width:clamp(47px,8%,90px); }
-.habitat-buddy[data-creature="duck"] { --critter-width:clamp(50px,8%,90px); --pose-pace:5.4s; }
+.habitat-buddy[data-creature="duck"] { --critter-width:clamp(50px,8%,90px); }
 .habitat-buddy[data-creature="mian-mian"] { --critter-width:clamp(56px,9.4%,108px); }
 .habitat-buddy:is([data-creature="share-bear"],[data-creature="hopeful-heart-bear"]) { --critter-width:calc(var(--alien-size) * 1.2 + 8px); }
 .flowerbed-world .alien-roamer {
@@ -378,17 +372,17 @@
 .flowerbed-world .habitat-buddy:hover { filter:drop-shadow(0 0 6px #f7d783); }
 .flowerbed-world .habitat-buddy:disabled { opacity:1; pointer-events:none; }
 .flowerbed-buddy .garden-critter-sprite { filter:drop-shadow(1px 4px 3px #25412255); }
-.alien-turn { display:block; position:relative; width:var(--alien-size); aspect-ratio:1; }
+.alien-turn { display:block; position:relative; width:100%; aspect-ratio:1; }
 .alien-turn > :is(.alien-idle,.alien-flight,.alien-wave) {
   position:absolute; inset:0; background:var(--alien-poses) 0 0 / 200% 200% no-repeat;
 }
 .alien-turn > .alien-flight { background:var(--alien-flight-pose) center / contain no-repeat; }
 .alien-turn > .alien-wave { background-position:100% 100%; }
-.alien-turn > :is(.alien-flight,.alien-wave), .plush-steps { display:none; }
-[data-motion="fly"] .alien-idle, [data-greeting] .alien-idle,
-[data-greeting] .alien-turn > .alien-flight { visibility:hidden; }
-[data-motion="fly"] .alien-turn > .alien-flight,
-[data-greeting] .alien-turn > .alien-wave { display:block; }
+.alien-turn > :is(.alien-flight,.alien-wave) { visibility:hidden; }
+.plush-steps { display:none; }
+[data-motion="fly"] .alien-idle, [data-greeting] .alien-idle { visibility:hidden; }
+[data-motion="fly"]:not([data-greeting]) .alien-turn > .alien-flight,
+[data-greeting] .alien-turn > .alien-wave { visibility:visible; }
 [data-motion="fly"] .alien-flight { animation:alien-bank 1.45s ease-in-out infinite; }
 @keyframes alien-bank { 0%,100% {rotate:-6deg} 50% {rotate:6deg} }
 
@@ -422,30 +416,38 @@
   65% {transform:translate(4%,0) rotate(-5deg)}
 }
 [data-motion="walk"]:not([data-greeting]) .plush-steps { display:block; }
-[data-motion="walk"]:not([data-greeting]) :is(.alien-idle,.plush-bear .garden-critter-active),
+[data-motion="walk"]:not([data-greeting]) .alien-idle,
 [data-motion="walk"]:not([data-greeting]) .plush-bear::before { visibility:hidden; }
-[data-greeting] .garden-critter-sprite::before { visibility:hidden; }
-[data-greeting] .garden-critter-active { visibility:visible; animation:none; opacity:1; }
+[data-greeting] .garden-critter-sprite { --critter-pose:100%; }
 
-[data-motion="walk"]:not([data-greeting]) :is(.mian-mian-sprite,.flowerbed-buddy-rabbit .garden-critter-sprite) { animation:garden-hop .73s ease-in-out infinite; }
-.mian-mian-sprite.garden-critter-sprite:not(.animal-portrait)::before { animation:none; }
-[data-motion="walk"]:not([data-greeting]) .mian-mian-sprite.garden-critter-sprite::before { animation:rabbit-hop-pose .73s step-end infinite; }
-.mian-mian-sprite .garden-critter-active { animation:none; }
-@keyframes garden-hop { 0%,100% {translate:0} 42% {translate:0 -16%} }
-@keyframes rabbit-hop-pose { 0%,79% {background-position:center top} 11% {background-position:center 33.333%} 33% {background-position:center 66.667%} }
-.flowerbed-buddy-butterfly .garden-critter-sprite { --pose-pace:.37s; animation:butterfly-flutter .37s ease-in-out infinite; }
+[data-motion="hop"]:not([data-greeting]) .garden-critter-sprite {
+  translate:0 var(--hop-lift,0%);
+  transform-origin:center 94%;
+}
+[data-hop="crouch"]:not([data-greeting]) .garden-critter-sprite { scale:1 .95; }
+[data-hop="crouch"]:not([data-greeting]) .mian-mian-sprite { --critter-pose:33.333%; scale:1; }
+[data-hop="air"] .garden-critter-sprite { --critter-pose:100%; }
+[data-hop="air"] .mian-mian-sprite { --critter-pose:66.667%; }
+.flowerbed-buddy-butterfly .garden-critter-sprite { animation:butterfly-flutter .37s ease-in-out infinite; }
+.flowerbed-buddy-butterfly:not([data-greeting]) .garden-critter-sprite::before { animation:butterfly-wings .37s step-end infinite; }
 @keyframes butterfly-flutter { 0%,100% {scale:1 1} 45% {scale:.69 1.04} }
-.flowerbed-buddy-bird .garden-critter-sprite::before { animation:none; opacity:1; }
-.flowerbed-buddy-bird:not([data-greeting]) .garden-critter-active { animation:none; opacity:0; }
-.flowerbed-buddy-bird[data-motion="fly"] .garden-critter-sprite::before { background-position:center bottom; }
-[data-motion="fly"]:is(.flowerbed-buddy-bird,[data-creature="owl"]) .garden-critter-sprite { animation:bird-wingbeat .46s ease-in-out infinite; }
-[data-motion="fly"][data-creature="owl"] .garden-critter-sprite { --pose-pace:.46s; }
-@keyframes bird-wingbeat { 0%,100% {translate:0 1%; rotate:3deg; scale:1 .97} 50% {translate:0 -4%; rotate:-4deg; scale:1 1} }
-[data-motion="walk"]:is([data-creature="duck"],[data-creature="cat"],[data-creature="squirrel"]) .garden-critter-sprite { animation:little-steps .47s ease-in-out infinite; }
-@keyframes little-steps { 0%,100% {translate:0; rotate:-2deg} 48% {translate:0 -5%; rotate:2deg} }
+@keyframes butterfly-wings { 0%,100% {background-position:center top} 45% {background-position:center bottom} }
+[data-motion="fly"]:is([data-creature="bird"],[data-creature="owl"]) .garden-critter-sprite {
+  --critter-pose:100%;
+  animation:bird-wingbeat var(--wing-pace,.46s) ease-in-out infinite;
+}
+[data-creature="owl"] { --wing-pace:.68s; }
+@keyframes bird-wingbeat { 0%,100% {translate:0; rotate:2deg; scale:.92 .97} 48% {translate:0 -3%; rotate:-3deg; scale:1 1} }
+[data-motion="walk"]:is([data-creature="duck"],[data-creature="cat"],[data-creature="squirrel"],[data-creature="hedgehog"],[data-creature="turtle"]) .garden-critter-sprite {
+  animation:little-steps var(--step-pace,.62s) ease-in-out infinite;
+}
+[data-creature="duck"] { --step-pace:.87s; }
+[data-creature="hedgehog"] { --step-pace:.98s; }
+[data-creature="turtle"] { --step-pace:1.34s; }
+@keyframes little-steps { 0%,100% {translate:0; rotate:-1deg} 48% {translate:0 -3%; rotate:1.5deg} }
 
 .garden-saucer {
-  position:absolute; z-index:12; width:clamp(108px,22%,205px); aspect-ratio:1.74;
+  position:absolute; z-index:130; width:clamp(108px,22%,205px); aspect-ratio:1.74;
   transform:translate(-50%,-100%) rotate(var(--ship-tilt,0deg)); pointer-events:none;
   filter:drop-shadow(1px 6px 6px #24465055);
 }
@@ -456,8 +458,8 @@
   clip-path:inset(0 0 29%); visibility:hidden;
 }
 .garden-saucer[data-rider="true"] .garden-saucer-passenger { visibility:visible; }
-.flowerbed-world [data-creature="fen-fen"][data-back-from-flight] { z-index:6; }
-.flowerbed-world [data-creature="fen-fen"][data-boarding] { z-index:13; }
+.flowerbed-world [data-creature="fen-fen"][data-back-from-flight] { z-index:129; }
+.flowerbed-world [data-creature="fen-fen"][data-boarding] { z-index:131; }
 .garden-saucer::before {
   content:""; position:absolute; z-index:0; inset:61% 28% -27%;
   background:radial-gradient(ellipse at top,#fff2b4cf,#a8ffff4f 64%,transparent 75%);
@@ -468,10 +470,11 @@
 @keyframes saucer-lights { from {opacity:.52;scale:.9 .74} to {opacity:1;scale:1 1} }
 .flowerbed-world:is([data-paused="true"],[data-in-view="false"]) :is([data-creature] *, .garden-saucer)::before,
 .flowerbed-world:is([data-paused="true"],[data-in-view="false"]) [data-creature] *,
-.flowerbed-world [data-creature]:is([data-greeting],:focus-visible) *,
-.flowerbed-world [data-creature]:is([data-greeting],:focus-visible) *::before { animation-play-state:paused; }
+.flowerbed-world [data-creature]:is([data-greeting],:focus-visible):not([data-motion="fly"]) *,
+.flowerbed-world [data-creature]:is([data-greeting],:focus-visible):not([data-motion="fly"]) *::before { animation-play-state:paused; }
 @media (hover:hover) {
-  .flowerbed-world [data-creature]:hover *, .flowerbed-world [data-creature]:hover *::before { animation-play-state:paused; }
+  .flowerbed-world [data-creature]:hover:not([data-motion="fly"]) *,
+  .flowerbed-world [data-creature]:hover:not([data-motion="fly"]) *::before { animation-play-state:paused; }
 }
 
 @keyframes world-firefly {
@@ -499,6 +502,8 @@
 
   .flowerbed-world::before { background-position: 94% 55%; }
   .flowerbed-scene.flowerbed-world { --world-pond-x: 82%; }
+  .flowerbed-world[data-crowded="true"] { --animal-scale:.88; }
+  .flowerbed-world[data-crowded="true"] .flowerbed-buddy { width:52px; }
   .garden-world-toolbar { column-gap: 5px; row-gap: 7px; }
   .garden-light-controls button { padding-inline: 10px; }
 }

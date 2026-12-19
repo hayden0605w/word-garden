@@ -1,14 +1,14 @@
 const gardenRoaming = {
   butterfly: {x:19,y:31,bounds:[12,83,27,58],flight:true,speed:12},
-  bird: {x:86,y:41,bounds:[18,87,28,58],flight:true,speed:13},
-  rabbit: {x:19,y:88,bounds:[10,86,70,91],speed:10},
+  bird: {x:86,y:41,bounds:[18,76,37,55],flight:true,perch:true,speed:13},
+  rabbit: {x:19,y:88,bounds:[10,86,64,92],hop:true,speed:9},
   squirrel: {bounds:[12,79,61,90],speed:12},
   hedgehog: {bounds:[30,85,73,91],speed:4},
   duck: {bounds:[66,88,51,65],speed:5},
   cat: {bounds:[13,83,64,91],speed:7},
   turtle: {bounds:[53,87,69,91],speed:3.5},
   owl: {bounds:[12,67,36,66],flight:true,speed:8},
-  'mian-mian': {bounds:[12,88,68,92],speed:11},
+  'mian-mian': {bounds:[12,88,64,92],hop:true,speed:9},
   'fen-fen': {bounds:[13,87,64,89],flightSpeed:8,speed:5.2},
   'lan-lan': {bounds:[13,87,63,89],flightSpeed:8,speed:5.2},
   'share-bear': {bounds:[14,75,62,89],speed:4.6},
@@ -64,45 +64,135 @@ function placeGardenFriend(friend,x,y) {
   friend.y=y;
   friend.button.style.left=x.toFixed(2)+'%';
   friend.button.style.top=y.toFixed(2)+'%';
+  friend.button.style.setProperty('--creature-depth',Math.round(y)+3);
 }
 
 function turnGardenFriend(friend,x) {
   if (Math.abs(x-friend.x)>1) friend.button.dataset.facing=x<friend.x?'left':'right';
 }
 
-function moveGardenFriend(friend,elapsed) {
-  if (friend.button.matches('[data-greeting], :focus-visible, :disabled') || friend.button.matches(':hover') && matchMedia('(hover: hover)').matches) return;
+function gardenEase(t) { return t*t*(3-2*t); }
+function gardenUnit(value) { return Math.max(0,Math.min(1,value)); }
+
+function gardenStep(leg,time) {
+  const t=gardenUnit(time/leg.duration);
+  let travel=gardenEase(t), rise=0, pose='';
+  if (leg.hops) {
+    const step=t*leg.hops, phase=step%1;
+    const air=gardenUnit((phase-.18)/.6);
+    travel=(Math.floor(step)+gardenEase(air))/leg.hops;
+    if (air>0 && air<1) {
+      rise=Math.sin(Math.PI*air)*18;
+      pose='air';
+    } else if (phase>.06 && phase<=.18) pose='crouch';
+  }
+  const x=t===1?leg.x:leg.fromX+(leg.x-leg.fromX)*travel;
+  const baseY=t===1?leg.y:leg.fromY+(leg.y-leg.fromY)*travel;
+  const lift=Math.sin(Math.PI*t)**2*leg.lift;
+  return {x,y:baseY-Math.min(lift,Math.max(0,baseY-leg.airTop)),rise,pose,t};
+}
+
+// Allow animals on separate paths to pass behind one another. Keep their feet apart.
+function gardenClearance(friend,x,y,other,otherX,otherY) {
+  return Math.hypot((x-otherX)/(friend.spaceX+other.spaceX),(y-otherY)/(friend.spaceY+other.spaceY));
+}
+
+function gardenRouteIsClear(friend,leg,friends,winged) {
+  if (friend.route.flight) return true;
+  for (const other of friends) {
+    if (other===friend || other.button.hidden || other.route.flight) continue;
+    if (winged) {
+      // A walker might stop before its destination. Reserve a landing away from both points.
+      const target=other.leg ?? other;
+      if (gardenClearance(friend,leg.x,leg.y,other,other.x,other.y)<1 ||
+          gardenClearance(friend,leg.x,leg.y,other,target.x,target.y)<1) return false;
+      continue;
+    }
+    const start=gardenClearance(friend,friend.x,friend.y,other,other.x,other.y);
+    let gap=Math.min(1,start);
+    const steps=Math.max(4,Math.ceil(leg.duration/.35));
+    for (let sample=1;sample<=steps;sample++) {
+      const time=leg.duration*sample/steps;
+      const {x,y}=gardenStep(leg,time);
+      const ahead=other.leg && !other.yielding ? gardenStep(other.leg,other.leg.progress+time) : other;
+      const clearance=gardenClearance(friend,x,y,other,ahead.x,ahead.y);
+      if (clearance+0.015<gap) return false;
+      gap=Math.min(1,Math.max(gap,clearance));
+    }
+  }
+  return true;
+}
+
+function canAdvanceOnGround(friend,step,friends) {
+  for (const other of friends) {
+    if (other===friend || other.button.hidden || other.route.flight) continue;
+    // Leave space where a flying visitor is about to touch down.
+    const point=other.button.dataset.motion==='fly' && other.leg ? other.leg : other;
+    const limit=Math.min(.96,gardenClearance(friend,friend.x,friend.y,other,point.x,point.y));
+    if (gardenClearance(friend,step.x,step.y,other,point.x,point.y)<limit-.0001) return false;
+  }
+  return true;
+}
+
+function planGardenLeg(friend,friends) {
+  const {bounds,flightSpeed,flight,hop,perch,speed}=friend.route;
+  const [left,right,top,bottom]=bounds;
+  const returnToPerch=perch && friend.x!==friend.route.x;
+  let winged=flight || flightSpeed && Math.random()<.23;
+  for (let attempt=0;attempt<10;attempt++) {
+    if (attempt===6 && flightSpeed) winged=false;
+    const x=returnToPerch ? friend.route.x : gardenRandom(Math.max(left,friend.edge),Math.min(right,100-friend.edge));
+    const y=returnToPerch ? friend.route.y : gardenRandom(winged ? Math.min(bottom,Math.max(top,friend.airTop)) : top,bottom);
+    const distance=Math.hypot(x-friend.x,(y-friend.y)*.8);
+    if (distance<(attempt<5?10:3) && !returnToPerch) continue;
+    const travelSpeed=winged ? (flightSpeed ?? speed) : speed;
+    const duration=Math.max(1.3,distance/travelSpeed*gardenRandom(.9,1.13));
+    const lift=winged?Math.min(duration*7,gardenRandom(flightSpeed?20:4,flightSpeed?31:14)):0;
+    const leg={fromX:friend.x,fromY:friend.y,x,y,duration,lift,airTop:friend.airTop,progress:0,
+      hops:hop?Math.max(1,Math.round(duration/.83)):0};
+    if (!gardenRouteIsClear(friend,leg,friends,winged)) continue;
+    turnGardenFriend(friend,x);
+    delete friend.button.dataset.backFromFlight;
+    friend.button.dataset.motion=winged?'fly':hop?'hop':'walk';
+    return leg;
+  }
+  return null;
+}
+
+function moveGardenFriend(friend,elapsed,friends) {
+  const {button}=friend;
+  friend.yielding=button.matches('[data-greeting], :focus-visible, :disabled') ||
+    button.matches(':hover') && matchMedia('(hover: hover)').matches;
+  // Finish the current hop or flight before stopping for a pointer or keyboard focus.
+  if (friend.yielding && button.dataset.hop!=='air' && button.dataset.motion!=='fly') return;
   if (!friend.leg) {
     friend.rest-=elapsed;
     if (friend.rest>0) return;
-    const {bounds,flightSpeed,flight,speed}=friend.route;
-    const [left,right,top,bottom]=bounds;
-    const winged=flight || flightSpeed && Math.random()<.26;
-    let x,y,distance;
-    for (let attempt=0;attempt<4;attempt++) {
-      x=gardenRandom(left,right);
-      y=gardenRandom(top,bottom);
-      if (friend.id==='bird' && friend.x<77 && Math.random()<.64) {x=gardenRandom(83,89);y=41;}
-      distance=Math.hypot(x-friend.x,(y-friend.y)*.8);
-      if (distance>11) break;
+    friend.leg=planGardenLeg(friend,friends);
+    if (!friend.leg) {
+      friend.rest=gardenRandom(.45,1.4);
+      return;
     }
-    turnGardenFriend(friend,x);
-    const travelSpeed=winged ? (flightSpeed ?? speed) : speed;
-    const duration=Math.max(1.25,distance/travelSpeed*gardenRandom(.85,1.16));
-    delete friend.button.dataset.backFromFlight;
-    friend.button.dataset.motion=winged?'fly':'walk';
-    friend.leg={fromX:friend.x,fromY:friend.y,x,y,duration,progress:0,lift:winged?gardenRandom(flightSpeed?23:6,flightSpeed?36:17):0};
   }
   const leg=friend.leg;
   leg.progress+=elapsed;
-  const t=Math.min(1,leg.progress/leg.duration);
-  const ease=t*t*(3-2*t);
-  placeGardenFriend(friend,leg.fromX+(leg.x-leg.fromX)*ease,
-    leg.fromY+(leg.y-leg.fromY)*ease-Math.sin(Math.PI*t)*leg.lift);
-  if (t===1) {
+  const step=gardenStep(leg,leg.progress);
+  const walking=button.dataset.motion!=='fly';
+  if (walking && !leg.blocked && !canAdvanceOnGround(friend,step,friends)) leg.blocked=true;
+  if (!leg.blocked) placeGardenFriend(friend,step.x,step.y);
+  if (leg.hops) {
+    button.dataset.hop=step.pose;
+    button.style.setProperty('--hop-lift',(-step.rise).toFixed(2)+'%');
+  }
+  if (step.t===1 || leg.blocked && step.pose!=='air') {
     friend.leg=null;
-    friend.rest=friend.id==='bird' && friend.x<77 ? gardenRandom(.55,1.4) : gardenRandom(1.4,5.5);
-    friend.button.dataset.motion='idle';
+    if (friend.route.perch && friend.x!==friend.route.x) {
+      friend.rest=0;
+      return;
+    }
+    friend.rest=leg.blocked?gardenRandom(.4,1.2):gardenRandom(1.4,5.5);
+    button.dataset.motion='idle';
+    delete button.dataset.hop;
   }
 }
 
@@ -111,7 +201,7 @@ function callGardenSaucer() {
   if (!life?.saucer) return '';
   if (life.reduced.matches) return '裝置已開啟減少動態效果。';
   if (life.flight) return '飛碟已經來接粉粉了。';
-  life.nextSaucer=0;
+  life.saucerRequested=true;
   startGardenSaucer(life);
   return life.scene.dataset.paused==='true'?'恢復動畫後，飛碟就會飛過來。':'🛸 粉粉呼叫了飛碟！';
 }
@@ -129,13 +219,15 @@ function tapFenFen(button) {
 
 function startGardenSaucer(life) {
   const fen=life?.friends.find(friend=>friend.id==='fen-fen');
-  if (!fen || !life.saucer || life.flight || fen.button.dataset.motion==='fly' || life.scene.dataset.paused==='true' || life.reduced.matches) return;
+  if (!fen || !life.saucer || !life.saucerRequested || life.flight || fen.button.dataset.motion==='fly' ||
+      life.scene.dataset.paused==='true' || life.scene.closest('[data-editing="true"]') || life.reduced.matches) return;
   const side=Math.random()<.5?-1:1;
   const x=Math.max(24,Math.min(76,fen.x+(fen.x<50?14:-14)));
   const y=Math.max(65,Math.min(82,fen.y+3));
   fen.leg=null;
   delete fen.button.dataset.backFromFlight;
   fen.button.dataset.motion='idle';
+  life.saucerRequested=false;
   life.flight={fen,x,y,side,time:0,fromX:fen.x,fromY:fen.y};
   moveGardenSaucer(life,0);
 }
@@ -217,7 +309,6 @@ function moveGardenSaucer(life,elapsed) {
     saucer.hidden=true;
     keepFenFenOnGround(fen,returnX+side*12,returnY+2);
     fen.rest=gardenRandom(6,8);
-    life.nextSaucer=gardenRandom(55,100);
     life.flight=null;
     return;
   }
@@ -237,32 +328,91 @@ function keepFenFenOnGround(fen,x,y) {
   placeGardenFriend(fen,x,y);
 }
 
+function measureGardenFriends(scene,friends) {
+  const width=scene.clientWidth, height=scene.clientHeight;
+  if (!width || !height) return;
+  for (const friend of friends) {
+    const size=friend.button.offsetWidth;
+    if (!size) continue;
+    friend.edge=(size*.54+4)/width*100;
+    friend.airTop=(size*(friend.id==='butterfly'?.54:.82)+4)/height*100;
+    friend.spaceX=size*.36/width*100;
+    friend.spaceY=size*(friend.route.hop?.25:.2)/height*100;
+  }
+}
+
+function introduceGardenFriend(friend,friends) {
+  const {route,button}=friend;
+  let x=route.x ?? Number(button.dataset.x), y=route.y ?? Number(button.dataset.y);
+  if (!route.flight) {
+    const left=Math.max(route.bounds[0],friend.edge), right=Math.min(route.bounds[1],100-friend.edge);
+    const [, ,top,bottom]=route.bounds;
+    x=Math.min(right,Math.max(left,x));
+    const clearance=(x,y)=>Math.min(1,...friends.filter(other=>other!==friend && !other.route.flight &&
+      Number.isFinite(other.x) && !other.button.hidden).map(other=>gardenClearance(friend,x,y,other,other.x,other.y)));
+    let best=clearance(x,y);
+    if (best<1) {
+      const startX=x, startY=y;
+      for (const candidateY of [bottom,(top+bottom)/2,top]) {
+        for (let i=0;i<=8;i++) {
+          const candidateX=left+(right-left)*i/8;
+          const score=clearance(candidateX,candidateY)-Math.hypot(candidateX-startX,candidateY-startY)*.0025;
+          if (score<=best) continue;
+          x=candidateX;
+          y=candidateY;
+          best=score;
+        }
+      }
+    }
+  }
+  placeGardenFriend(friend,x,y);
+}
+
 function startGardenLife() {
-  gardenLife?.stop();
+  const oldLife=gardenLife;
   const scene=document.getElementById('flowerbed-scene');
-  if (!scene) return;
+  if (!scene) {oldLife?.stop();return;}
+  if (oldLife?.scene===scene) return;
   const friends=[...scene.querySelectorAll('[data-creature]')].map(button=>{
     const id=button.dataset.creature, route=gardenRoaming[id];
-    const friend={id,button,route,rest:gardenRandom(.7,4)};
-    placeGardenFriend(friend,route.x ?? Number(button.dataset.x),route.y ?? Number(button.dataset.y));
-    return friend;
+    const oldFriend=oldLife?.friends.find(friend=>friend.id===id);
+    if (!oldFriend) return {id,button,route,rest:gardenRandom(.7,4),edge:0,airTop:0,spaceX:4,spaceY:6};
+    // Reuse visible visitors when a sync or a garden edit refreshes the page.
+    oldFriend.button.disabled=button.disabled;
+    button.replaceWith(oldFriend.button);
+    return oldFriend;
   });
+  let saucer=scene.querySelector('.garden-saucer');
+  if (saucer && oldLife?.saucer) {
+    saucer.replaceWith(oldLife.saucer);
+    saucer=oldLife.saucer;
+  }
+  oldLife?.stop(!!friends.length);
   if (!friends.length) return;
-  let frame=0, previous=0;
+  measureGardenFriends(scene,friends);
+  for (const friend of friends) {
+    if (!Number.isFinite(friend.x)) introduceGardenFriend(friend,friends);
+  }
+  let frame=0, previous=0, stopped=false;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const resize=new ResizeObserver(()=>measureGardenFriends(scene,friends));
+  resize.observe(scene);
   const observer=new IntersectionObserver(([entry])=>{
+    if (stopped) return;
     cancelAnimationFrame(frame);
     previous=0;
     scene.dataset.inView=String(entry.isIntersecting);
     if(entry.isIntersecting) frame=requestAnimationFrame(tick);
     else stopGardenCall();
   });
-  const life={scene,friends,reduced,saucer:scene.querySelector('.garden-saucer'),nextSaucer:gardenRandom(24,52),
-    nextCall:gardenRandom(28,54),flight:null,
-    stop(){
+  const life={scene,friends,reduced,saucer,saucerRequested:!!saucer && !!oldLife?.saucerRequested,
+    nextCall:oldLife?.nextCall ?? gardenRandom(28,54),flight:saucer && oldLife?.flight || null,
+    stop(keepSound=false){
+      stopped=true;
       observer.disconnect();
+      resize.disconnect();
       cancelAnimationFrame(frame);
-      stopGardenCall();
+      if (!keepSound) stopGardenCall();
       if(gardenLife===life) gardenLife=undefined;
     }};
   gardenLife=life;
@@ -271,7 +421,7 @@ function startGardenLife() {
   function tick(now) {
     if (!scene.isConnected) {life.stop();return;}
     frame=requestAnimationFrame(tick);
-    const elapsed=previous?Math.min(.25,(now-previous)/1000):0;
+    const elapsed=previous?Math.min(.08,(now-previous)/1000):0;
     previous=now;
     if (document.hidden || scene.dataset.paused==='true' || scene.closest('[data-editing="true"]')) return;
     life.nextCall-=elapsed;
@@ -282,10 +432,10 @@ function startGardenLife() {
     }
     if (reduced.matches) return;
     if (life.flight) moveGardenSaucer(life,elapsed);
-    else if (life.saucer && (life.nextSaucer-=elapsed)<=0) startGardenSaucer(life);
+    else if (life.saucerRequested) startGardenSaucer(life);
     for(const friend of friends){
       if (life.flight?.fen===friend) continue;
-      moveGardenFriend(friend,elapsed);
+      moveGardenFriend(friend,elapsed,friends);
     }
   }
 }

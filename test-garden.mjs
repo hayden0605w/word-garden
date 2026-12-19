@@ -273,10 +273,12 @@ const fenButton = makeMotionNode(false);
 const shuttle = makeMotionNode(true);
 const status = {textContent:''};
 const life = {friends:[{id:'fen-fen',button:fenButton,x:43,y:80}],saucer:shuttle,flight:null,
-  scene:{dataset:{paused:'false'}},reduced:{matches:false}};
+  scene:{dataset:{paused:'false'},closest(){return null;}},reduced:{matches:false}};
 let tapTime=0;
 const motion = createContext({life,performance:{now:()=>tapTime},document:{getElementById:()=>status}});
 runInContext(readFileSync('source/garden-life.js','utf8')+'\ngardenLife=life;',motion);
+motion.startGardenSaucer(life);
+assert(shuttle.hidden && !life.flight,'A saucer should never start without a triple tap');
 assert.equal(motion.tapFenFen(fenButton),false);
 tapTime=400;
 assert.equal(motion.tapFenFen(fenButton),false);
@@ -310,6 +312,8 @@ assert.equal(fenButton.dataset.motion,'idle');
 assert.equal(fenButton.dataset.backFromFlight,'');
 assert(life.friends[0].rest>=6);
 assert(parseFloat(fenButton.style.left)>=13 && parseFloat(fenButton.style.left)<=87);
+motion.startGardenSaucer(life);
+assert(shuttle.hidden && !life.flight,'A completed flight cannot trigger another visit');
 tapTime=4100;
 assert.equal(motion.tapFenFen(fenButton),false);
 tapTime=6000;
@@ -318,6 +322,31 @@ tapTime=6150;
 assert.equal(motion.tapFenFen(fenButton),false);
 assert(shuttle.hidden);
 console.log('PASS: triple tap calls the saucer, which departs and returns with Fen Fen before leaving empty');
+
+fenButton.dataset.motion='fly';
+tapTime=6300;
+assert.equal(motion.tapFenFen(fenButton),true);
+assert(life.saucerRequested && shuttle.hidden && !life.flight,'Queue the call until Fen Fen lands');
+fenButton.dataset.motion='idle';
+motion.startGardenSaucer(life);
+assert(life.flight && !life.saucerRequested && !shuttle.hidden);
+
+const hopLeg={fromX:20,fromY:80,x:50,y:80,duration:2.4,progress:0,hops:3,lift:0,airTop:25};
+const crouch=motion.gardenStep(hopLeg,.09);
+const midHop=motion.gardenStep(hopLeg,.40);
+const landed=motion.gardenStep(hopLeg,.78);
+assert.deepEqual([crouch.x,crouch.rise,crouch.pose],[20,0,'crouch']);
+assert(midHop.x>20 && midHop.rise>16 && midHop.pose==='air');
+assert.deepEqual([landed.x,landed.rise,landed.pose],[30,0,'']);
+const walker={x:20,y:80,route:{},spaceX:4,spaceY:5};
+const neighbor={x:33,y:80,route:{},button:makeMotionNode(false),spaceX:4,spaceY:5};
+assert.equal(motion.gardenRouteIsClear(walker,hopLeg,[walker,neighbor],false),false);
+assert.equal(motion.gardenRouteIsClear(walker,hopLeg,[walker,{...neighbor,y:61}],false),true);
+assert.equal(motion.gardenRouteIsClear(walker,hopLeg,[walker,{...neighbor,x:52}],true),false);
+assert.equal(motion.gardenRouteIsClear(walker,hopLeg,[walker,{...neighbor,leg:{x:52,y:80}}],true),false);
+assert.equal(motion.canAdvanceOnGround(walker,{x:27,y:80},[walker,neighbor]),false);
+assert.equal(motion.canAdvanceOnGround(walker,{x:25,y:79},[walker,neighbor]),true);
+console.log('PASS: saucer waits for a landing, rabbit takes off and lands in phase, and routes avoid occupied ground');
 
 const playedGardenCalls = [];
 Object.assign(motion,{

@@ -52,7 +52,7 @@ function gardenCreatureArt(creature,portrait=false) {
   }
   const bear=creature.id==='share-bear'||creature.id==='hopeful-heart-bear';
   return `<span class="garden-critter-sprite${portrait?' animal-portrait':''}${creature.id==='mian-mian'?' mian-mian-sprite':''}${bear?' plush-bear':''}"
-    style="--critter-image:url('assets/garden/animals/${creature.id}.webp')"${portrait?'':' aria-hidden="true"'}>${portrait?'':`<span class="garden-critter-active"></span>${bear?walking:''}`}</span>`;
+    style="--critter-image:url('assets/garden/animals/${creature.id}.webp')"${portrait?'':' aria-hidden="true"'}>${!portrait&&bear?walking:''}</span>`;
 }
 
 function gardenAnimalHeading(animal) {
@@ -142,6 +142,10 @@ const gardenAnimalGestures = {
 };
 
 function greetGardenCreature(button,message,jump) {
+  if (button.dataset.hop==='air' || button.dataset.motion==='fly') {
+    flowerbedReaction(button,message);
+    return;
+  }
   button.dataset.greeting = '';
   clearTimeout(gardenGreetingTimers.get(button));
   gardenGreetingTimers.set(button,setTimeout(()=>delete button.dataset.greeting,1200));
@@ -264,7 +268,7 @@ function renderFlowerbed(progress,rewards = gardenRewardSnapshot(progress)) {
         `<button type="button" data-garden-light="${index}" aria-pressed="${index===lightIndex}" onclick="setGardenLight(${index})">${light.icon} ${light.name}</button>`).join('')}</div>
       <button type="button" class="garden-sound" aria-pressed="${gardenSoundOn}" onclick="toggleGardenSound(this)">${gardenSoundOn?'🔊 動物聲音':'🔇 動物聲音'}</button>
     </div>
-    <div class="flowerbed-scene flowerbed-world" id="flowerbed-scene" data-paused="${flowerbedMotionPaused}" data-light="${GARDEN_LIGHTS[lightIndex].id}" onclick="plantFlowerbedAt(event)"
+    <div class="flowerbed-scene flowerbed-world" id="flowerbed-scene" data-paused="${flowerbedMotionPaused}" data-light="${GARDEN_LIGHTS[lightIndex].id}" data-crowded="${activeCount>=11}" onclick="plantFlowerbedAt(event)"
       style="--ground-left:${FLOWERBED_GROUND.left}%;--ground-top:${FLOWERBED_GROUND.top}%;--ground-width:${FLOWERBED_GROUND.right-FLOWERBED_GROUND.left}%;--ground-height:${FLOWERBED_GROUND.bottom-FLOWERBED_GROUND.top}%">
       <div class="flowerbed-landscape" aria-hidden="true">
         ${visiting.some(visitor => visitor.id==='bird')?'<span class="flowerbed-perch"></span>':''}
@@ -420,7 +424,7 @@ function flowerbedReaction(button,message,jump) {
   for (const element of [art,sparkles]) {
     element.getAnimations().filter(animation=>animation.id==='garden-greeting').forEach(animation=>animation.cancel());
   }
-  art.animate([{transform:'none'},{transform:jump},{transform:'none'}],{id:'garden-greeting',duration:580,easing:'ease-in-out'});
+  if (jump) art.animate([{transform:'none'},{transform:jump},{transform:'none'}],{id:'garden-greeting',duration:580,easing:'ease-in-out'});
   sparkles.animate([
     {opacity:0,transform:'translateY(8px) scale(.55)'},
     {opacity:1,transform:'translateY(-9px) scale(1)',offset:.3},
