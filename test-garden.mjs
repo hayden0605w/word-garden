@@ -2,8 +2,21 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition,gardenAnimalProgress,gardenAnimalFeedKey,gardenAchievements,NEW_FOOD_RULES_DAY,FOOD_LIMIT_INCREASE_DAY,GARDEN_ANIMALS} from './source/garden-core.mjs';
-import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
+import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,mergePracticeHistory,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
 const date='2026-11-01';const base={cards:[{id:'card1',word:'river',zh:'河流',reps:0,due:0,interval:0}],history:{}};
+const firstHistory = {'2025-02-28':3,'2025-12-10':8};
+const historyBackup = {'2025-02-28':2,'2025-12-10':10,'2026-01-02':4,'2025-02-30':5,'2026-01-01':-3};
+const restoredHistory = mergePracticeHistory(firstHistory,historyBackup);
+assert.deepEqual(restoredHistory,{'2025-02-28':3,'2025-12-10':10,'2026-01-02':4});
+assert.deepEqual(mergePracticeHistory(restoredHistory,historyBackup),restoredHistory);
+const historyBase = {...base,history:firstHistory};
+const firstHistoryDevice = recordChanges(emptyDevice('history-a'),historyBase,{...historyBase,history:restoredHistory});
+const secondHistoryDevice = recordChanges(emptyDevice('history-b'),historyBase,{
+  ...historyBase,history:{...firstHistory,'2026-02-01':2}
+});
+assert.deepEqual(materialize(historyBase,[firstHistoryDevice,secondHistoryDevice]).history,
+  {...restoredHistory,'2026-02-01':2});
+console.log('PASS: historical backup recovery, repeat import deduplication and retained cross-device history');
 assert.deepEqual(cleanLearning(base).garden,{events:{}});let g=gardenPractice(null,'river',date,0);assert.equal(gardenProgress(g,date).water,1);assert(!gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
 g=gardenPractice(g,'river',date,2);assert.equal(gardenProgress(g,date).water,1);assert(gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
 g=gardenPractice(g,'river',date,2);assert.equal(gardenProgress(g,date).water,1);

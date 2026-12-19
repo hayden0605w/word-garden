@@ -24,6 +24,17 @@
   white-space:nowrap;
 }
 .learning-period button[aria-pressed="true"] { background:#fffefa; box-shadow:0 1px 4px #2d543220; }
+.learning-month-control { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin-top:14px; color:#526b57; font-size:13px; }
+.learning-month-control select {
+  min-height:40px;
+  max-width:100%;
+  padding:7px 25px 7px 10px;
+  border:1px solid #cfdcd0;
+  border-radius:10px;
+  background:#fbfdf8;
+  color:var(--green);
+  font-weight:700;
+}
 .learning-figure { margin:0; }
 .learning-chart { --bar-gap:clamp(1px,.5vw,6px); display:grid; grid-template-columns:max-content minmax(0,1fr); column-gap:8px; }
 .learning-axis {
@@ -103,6 +114,15 @@
 }
 .learning-day-detail button:disabled { background:transparent; }
 .learning-rule { margin:12px 0 0; font-size:12px; line-height:1.6; color:#596e5f; }
+.learning-history-total {
+  margin:12px 0 0;
+  padding-top:10px;
+  border-top:1px solid #e2ebe0;
+  color:#526b57;
+  font-size:13px;
+  line-height:1.5;
+}
+.learning-history-total strong { color:var(--green); }
 .learning-distribution { display:flex; height:15px; overflow:hidden; border-radius:10px; background:#eef2eb; }
 .learning-tier-unseen { background:#d9e1d8; }
 .learning-tier-repeat { background:#d7a95c; }

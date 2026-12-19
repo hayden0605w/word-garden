@@ -7,6 +7,7 @@ const learningTiers = [
 ];
 let learningStatsRange = 7;
 let learningStatsDate = '';
+let learningStatsMonth = '';
 
 function learningCardCounts(cards) {
   const counts = {unseen:0, repeat:0, growing:0, familiar:0, practiced:0};
@@ -33,21 +34,58 @@ function dailyPracticeSeries(history, endDay, length) {
   });
 }
 
+function practiceHistorySummary(history, today) {
+  let firstDay = '';
+  let total = 0;
+  let activeDays = 0;
+  for (const [date, count] of Object.entries(history)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today || !Number.isSafeInteger(count) || count <= 0) continue;
+    if (!firstDay || date < firstDay) firstDay = date;
+    activeDays++;
+    total += count;
+  }
+  return {firstDay,total,activeDays};
+}
+
+function practiceMonths(firstDay, today) {
+  const first = (firstDay || today).slice(0, 7);
+  const month = new Date(today.slice(0, 7) + '-01T00:00:00Z');
+  const months = [];
+  for (let key = month.toISOString().slice(0, 7); key >= first; key = month.toISOString().slice(0, 7)) {
+    months.push(key);
+    if (key === first) break;
+    month.setUTCMonth(month.getUTCMonth() - 1);
+  }
+  return months;
+}
+
+function monthlyPracticeSeries(history, month, today) {
+  const end = new Date(month + '-01T00:00:00Z');
+  end.setUTCMonth(end.getUTCMonth() + 1, 0);
+  const monthEnd = end.toISOString().slice(0, 10);
+  const lastDay = monthEnd < today ? monthEnd : today;
+  return dailyPracticeSeries(history, lastDay, Number(lastDay.slice(8, 10)));
+}
+
 function shortPracticeDate(date) {
   return `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 }
 
-function dailyPracticeFigure(series) {
+function practiceMonthLabel(month) {
+  return `${Number(month.slice(0, 4))} 年 ${Number(month.slice(5, 7))} 月`;
+}
+
+function dailyPracticeFigure(series, selectedDate = series.at(-1).date) {
   const highest = Math.max(...series.map(({count}) => count));
   const scale = Math.max(4, Math.ceil(highest / 4) * 4);
-  const dateLabels = series.length === 7 ? [0, 1, 2, 3, 4, 5, 6] : [0, 7, 14, 21, 29];
-  const initial = series.find(entry => entry.date === learningStatsDate) ?? series.at(-1);
+  const dateLabels = series.length <= 7 ? series.map((_, index) => index) :
+    Array.from({length:5}, (_, index) => Math.round((series.length - 1) * index / 4));
   return `<figure class="learning-figure" aria-label="每日練習次數">
     <div class="learning-chart" style="--days:${series.length}">
       <div class="learning-axis" aria-hidden="true">${[4, 3, 2, 1, 0].map(tick => `<span>${tick * scale / 4}</span>`).join('')}</div>
       <div class="learning-bars">
         ${series.map(({date, count}) => `<button type="button" class="learning-bar" data-practice-date="${date}" data-count="${count}"
-          aria-label="${shortPracticeDate(date)}，練習 ${count} 次" aria-pressed="${date === initial.date}"
+          aria-label="${shortPracticeDate(date)}，練習 ${count} 次" aria-pressed="${date === selectedDate}"
           onclick="selectLearningDay(this.dataset.practiceDate)">
           <span aria-hidden="true" style="--bar-height:${count / scale * 100}%"></span>
         </button>`).join('')}
@@ -84,16 +122,30 @@ function stepLearningDay(offset) {
 }
 
 function setLearningStatsRange(range) {
-  if (range === learningStatsRange || ![7,30].includes(range)) return;
+  if (range === learningStatsRange || ![7,30,'month'].includes(range)) return;
   learningStatsRange = range;
   renderLearningStats();
   document.querySelector(`[data-learning-range="${range}"]`)?.focus({preventScroll:true});
 }
 
+function setLearningStatsMonth(month) {
+  learningStatsMonth = month;
+  learningStatsDate = '';
+  renderLearningStats();
+  document.getElementById('learning-month')?.focus({preventScroll:true});
+}
+
 function renderLearningStats() {
   const today = day();
   const cards = learningCardCounts(db.cards);
-  const series = dailyPracticeSeries(db.history, today, learningStatsRange);
+  const history = practiceHistorySummary(db.history, today);
+  const isMonthly = learningStatsRange === 'month';
+  const months = isMonthly ? practiceMonths(history.firstDay, today) : [];
+  const month = months.includes(learningStatsMonth) ? learningStatsMonth : months[0];
+  const series = isMonthly ? monthlyPracticeSeries(db.history, month, today) :
+    dailyPracticeSeries(db.history, today, learningStatsRange);
+  const preferredDate = isMonthly ? series.findLast(({count}) => count > 0)?.date ?? series[0].date : today;
+  const selectedDate = series.some(entry => entry.date === learningStatsDate) ? learningStatsDate : preferredDate;
   const activeDays = series.filter(({count}) => count > 0).length;
   const total = series.reduce((sum, {count}) => sum + count, 0);
   const number = value => value.toLocaleString('zh-TW');
@@ -102,7 +154,7 @@ function renderLearningStats() {
     <div class="learning-totals">
       <section class="panel learning-total">
         <h2>今日練習</h2>
-        <strong>${number(series.at(-1).count)}<small> 次</small></strong>
+        <strong>${number(db.history[today] || 0)}<small> 次</small></strong>
       </section>
       <section class="panel learning-total">
         <h2>已練過的單字</h2>
@@ -120,11 +172,19 @@ function renderLearningStats() {
           <div class="learning-period" role="group" aria-label="統計期間">
             ${[7,30].map(range => `<button type="button" data-learning-range="${range}"
               aria-pressed="${learningStatsRange === range}" onclick="setLearningStatsRange(${range})">近 ${range} 天</button>`).join('')}
+            <button type="button" data-learning-range="month" aria-pressed="${isMonthly}" onclick="setLearningStatsRange('month')">按月份</button>
           </div>
         </div>
+        ${isMonthly ? `<div class="learning-month-control">
+          <label for="learning-month">選擇月份</label>
+          <select id="learning-month" onchange="setLearningStatsMonth(this.value)">
+            ${months.map(key => `<option value="${key}"${key === month ? ' selected' : ''}>${practiceMonthLabel(key)}</option>`).join('')}
+          </select>
+        </div>` : ''}
         <p class="learning-chart-note">${total ? `共 ${number(total)} 次 · 練習了 ${number(activeDays)} 天` : '這段期間還沒有練習紀錄。'}</p>
-        ${dailyPracticeFigure(series)}
+        ${dailyPracticeFigure(series, selectedDate)}
         <p class="learning-rule">每完成一張字卡算一次，再練同一張也會計入。</p>
+        ${history.firstDay ? `<p class="learning-history-total">自 <time datetime="${history.firstDay}">${history.firstDay.replaceAll('-', '/')}</time> 起，累積練習 <strong>${number(history.total)} 次</strong>，共 ${number(history.activeDays)} 天。</p>` : ''}
       </section>
       <section class="panel learning-panel" aria-labelledby="learning-familiarity-title">
         <div class="learning-panel-heading"><h2 id="learning-familiarity-title">熟悉程度</h2></div>
@@ -144,5 +204,5 @@ function renderLearningStats() {
       </section>
     </div>
   </div>`;
-  selectLearningDay(series.some(entry => entry.date === learningStatsDate) ? learningStatsDate : today);
+  selectLearningDay(selectedDate);
 }

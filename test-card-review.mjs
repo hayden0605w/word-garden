@@ -115,8 +115,25 @@ assert.equal(practiceWeek.map(day=>day.date).join(','),'2025-12-28,2025-12-29,20
 assert.equal(practiceWeek.map(day=>day.count).join(','),'8,0,2,0,0,17,3');
 assert.equal(ctx.dailyPracticeSeries(history,'2026-01-03',30)[0].date,'2025-12-05');
 assert.match(ctx.dailyPracticeFigure(practiceWeek), /aria-label="1\/2，練習 17 次"/);
+const earlierHistory = {...history,'2025-09-01':6,'2025-09-30':3,'2025-11-15':7};
+const historySummary = ctx.practiceHistorySummary(earlierHistory,'2026-01-03');
+assert.deepEqual({...historySummary},{firstDay:'2025-09-01',total:46,activeDays:7});
+assert.equal(ctx.practiceMonths(historySummary.firstDay,'2026-01-03').join(','),
+  '2026-01,2025-12,2025-11,2025-10,2025-09');
+assert.equal(ctx.practiceMonths('','2026-01-03').join(','),'2026-01');
+const oldest = ctx.monthlyPracticeSeries(earlierHistory,'2025-09','2026-01-03');
+assert.equal(oldest.length,30);
+assert.equal(oldest[0].count,6);
+assert.equal(oldest.at(-1).count,3);
+assert(ctx.monthlyPracticeSeries(earlierHistory,'2025-10','2026-01-03').every(entry=>entry.count===0));
+assert.equal(ctx.monthlyPracticeSeries({},'2024-02','2026-01-03').at(-1).date,'2024-02-29');
+assert.equal(ctx.monthlyPracticeSeries({},'2025-02','2026-01-03').at(-1).date,'2025-02-28');
+const currentMonth = ctx.monthlyPracticeSeries(earlierHistory,'2026-01','2026-01-03');
+assert.equal(currentMonth.length,3);
+assert.equal(currentMonth.at(-1).date,'2026-01-03');
+assert.match(ctx.dailyPracticeFigure(currentMonth,'2026-01-02'), /1\/2，練習 17 次" aria-pressed="true"/);
 assert.match(template, /data-page="stats">學習統計/);
-console.log('PASS: daily review counts across calendar boundaries and card familiarity from saved schedules');
+console.log('PASS: daily and monthly review counts from the first saved day, leap years, and card familiarity');
 console.log('PASS: multi-card add, exact spelling, case, phrases, duplicate prevention and existing collection limit');
 console.log(`PASS: ${kokoroWords.size} Kokoro word clips and complete expansion audio coverage`);
 console.log(`PASS: ${expansion.length} expansion picture files, ${expansionImages.size} distinct scenes and legacy card rendering`);
