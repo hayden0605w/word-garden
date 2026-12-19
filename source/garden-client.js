@@ -73,7 +73,7 @@ function renderGardenMissionAnimal(visitor,started) {
 
 function renderGardenAnimals(wildlife,visitors,started) {
   const nextFood = CORRECT_WORDS_PER_FOOD - wildlife.todayCorrect % CORRECT_WORDS_PER_FOOD;
-  const foodStatus = wildlife.todayFood >= DAILY_FOOD_LIMIT
+  const foodStatus = wildlife.todayFood >= wildlife.todayFoodLimit
     ? '今天的飼料集滿了！' : `今天已收下 ${wildlife.todayFood} 份，再拼對 ${nextFood} 個不同單字就有下一份。`;
   const collected = wildlife.collected + visitors.filter(visitor => visitor.unlocked).length;
   const total = wildlife.animals.length + visitors.length;
@@ -81,7 +81,7 @@ function renderGardenAnimals(wildlife,visitors,started) {
   const open = visitors.some(visitor => visitor.unlocked || visitor.wordCount > 0) || wildlife.animals.some(animal => animal.ready);
   return `<details class="garden-animal-section" ${open?'open':''}>
     <summary><span>🐾 動物朋友</span><span class="animal-summary">🌾 ${wildlife.available} 份飼料 · 已收集 ${collected} / ${total} 種</span></summary>
-    <p class="flowerbed-guide">每拼對 ${CORRECT_WORDS_PER_FOOD} 個不同單字，就收下 1 份飼料。每天最多 ${DAILY_FOOD_LIMIT} 份。${foodStatus}</p>
+    <p class="flowerbed-guide">每拼對 ${CORRECT_WORDS_PER_FOOD} 個不同單字，就收下 1 份飼料。每天最多 ${wildlife.todayFoodLimit} 份。${foodStatus}</p>
     <div class="garden-projects">${visitors.map(visitor => renderGardenMissionAnimal(visitor,started)).join('')}${wildlife.animals.map((animal,index) => {
       const next = animal === nextAnimal;
       return `<article class="garden-project-card animal-card" data-completed="${animal.collected}" data-animal="${animal.id}">

@@ -84,9 +84,16 @@ export function gardenAnimalFeedKey(animal) {
 }
 
 export const CORRECT_WORDS_PER_FOOD = 5;
-export const DAILY_FOOD_LIMIT = 3;
+export const DAILY_FOOD_LIMIT = 5;
 // Keep food earned before the new rules took effect.
 export const NEW_FOOD_RULES_DAY = '2026-12-17';
+export const FOOD_LIMIT_INCREASE_DAY = '2026-12-19';
+
+function dailyFoodLimit(date) {
+  if (date < NEW_FOOD_RULES_DAY) return 5;
+  if (date < FOOD_LIMIT_INCREASE_DAY) return 3;
+  return DAILY_FOOD_LIMIT;
+}
 
 export function gardenAnimalProgress(garden,today) {
   const correctByDay = new Map();
@@ -95,9 +102,10 @@ export function gardenAnimalProgress(garden,today) {
     if (!correctByDay.has(event.day)) correctByDay.set(event.day,new Set());
     correctByDay.get(event.day).add(event.word);
   }
-  const foodForDay = (date,count) => date < NEW_FOOD_RULES_DAY
-    ? Math.min(5,Math.floor(count / 3))
-    : Math.min(DAILY_FOOD_LIMIT,Math.floor(count / CORRECT_WORDS_PER_FOOD));
+  const foodForDay = (date,count) => Math.min(
+    dailyFoodLimit(date),
+    Math.floor(count / (date < NEW_FOOD_RULES_DAY ? 3 : CORRECT_WORDS_PER_FOOD))
+  );
   let earned = 0;
   for (const [date,words] of correctByDay) earned += foodForDay(date,words.size);
   const todayCorrect = correctByDay.get(today)?.size ?? 0;
@@ -120,7 +128,8 @@ export function gardenAnimalProgress(garden,today) {
     if (!collected) nextFound = true;
     return {...animal,collected,ready,visiting:collected && choices['show-'+animal.id]?.value !== -1};
   });
-  return {earned,used,available:Math.max(0,earned-used),todayFood:foodForDay(today,todayCorrect),todayCorrect,animals,
+  return {earned,used,available:Math.max(0,earned-used),todayFood:foodForDay(today,todayCorrect),
+    todayFoodLimit:dailyFoodLimit(today),todayCorrect,animals,
     collected:animals.filter(animal => animal.collected).length};
 }
 

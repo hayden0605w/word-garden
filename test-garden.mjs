@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
-import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition,gardenAnimalProgress,gardenAnimalFeedKey,gardenAchievements,NEW_FOOD_RULES_DAY,GARDEN_ANIMALS} from './source/garden-core.mjs';
+import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition,gardenAnimalProgress,gardenAnimalFeedKey,gardenAchievements,NEW_FOOD_RULES_DAY,FOOD_LIMIT_INCREASE_DAY,GARDEN_ANIMALS} from './source/garden-core.mjs';
 import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
 const date='2026-11-01';const base={cards:[{id:'card1',word:'river',zh:'河流',reps:0,due:0,interval:0}],history:{}};
 assert.deepEqual(cleanLearning(base).garden,{events:{}});let g=gardenPractice(null,'river',date,0);assert.equal(gardenProgress(g,date).water,1);assert(!gardenProgress(g,date).badges.find(b=>b.id==='helper').earned);
@@ -57,6 +57,17 @@ assert.equal(gardenAnimalProgress(foodGarden,priorDay).earned,3);
 assert.equal(gardenAnimalProgress(foodGarden,sameDay).earned,6);
 assert.equal(gardenAnimalProgress(foodGarden,sameDay).animals[0].ready,true);
 assert.equal(gardenAnimalProgress(foodGarden,sameDay).animals[1].ready,false);
+let raisedFoodGarden = foodGarden;
+for (let i=0;i<32;i++) {
+  raisedFoodGarden=gardenPractice(raisedFoodGarden,'food'+alpha(i),FOOD_LIMIT_INCREASE_DAY,2);
+  const progress=gardenAnimalProgress(raisedFoodGarden,FOOD_LIMIT_INCREASE_DAY);
+  assert.equal(progress.todayFood,Math.min(5,Math.floor((i+1)/5)));
+  assert.equal(progress.todayFoodLimit,5);
+}
+raisedFoodGarden=gardenPractice(raisedFoodGarden,'foodaa',FOOD_LIMIT_INCREASE_DAY,2);
+assert.equal(gardenAnimalProgress(raisedFoodGarden,FOOD_LIMIT_INCREASE_DAY).earned,11);
+assert.equal(gardenAnimalProgress(raisedFoodGarden,sameDay).todayFood,3);
+assert.equal(gardenAnimalProgress(raisedFoodGarden,sameDay).todayFoodLimit,3);
 const feedBase = {...base,garden:foodGarden};
 const feedOnDevice = (id,at) => recordChanges(emptyDevice(id),feedBase,{...feedBase,garden:{
   ...foodGarden,flowerbed:{choices:{'feed-squirrel':{at,value:1}}}}},at);

@@ -97,6 +97,26 @@ assert.equal(saves,1);
 ctx.db.cards = Array.from({length:2000},(_,index)=>({word:'existing'+index}));
 assert.equal(ctx.addCatalogCards([myCard.id]).count,0);
 assert.equal(ctx.db.cards.length,2000);
+vm.runInContext(fs.readFileSync('source/stats-client.js','utf8'),ctx);
+const summary = ctx.learningCardCounts([
+  {reps:0, interval:0, due:0},
+  {reps:0, interval:0, due:1760000000000},
+  {reps:1, interval:1},
+  {reps:2, interval:3},
+  {reps:3, interval:7},
+  {reps:4, interval:16},
+  {reps:5}
+]);
+assert.deepEqual({...summary},{unseen:1,repeat:3,growing:1,familiar:2,practiced:6});
+assert.deepEqual({...ctx.learningCardCounts([])},{unseen:0,repeat:0,growing:0,familiar:0,practiced:0});
+const history = {'2025-12-28':8,'2025-12-30':2,'2026-01-02':17,'2026-01-03':3,'2026-01-04':30};
+const practiceWeek = ctx.dailyPracticeSeries(history,'2026-01-03',7);
+assert.equal(practiceWeek.map(day=>day.date).join(','),'2025-12-28,2025-12-29,2025-12-30,2025-12-31,2026-01-01,2026-01-02,2026-01-03');
+assert.equal(practiceWeek.map(day=>day.count).join(','),'8,0,2,0,0,17,3');
+assert.equal(ctx.dailyPracticeSeries(history,'2026-01-03',30)[0].date,'2025-12-05');
+assert.match(ctx.dailyPracticeFigure(practiceWeek), /aria-label="1\/2，練習 17 次"/);
+assert.match(template, /data-page="stats">學習統計/);
+console.log('PASS: daily review counts across calendar boundaries and card familiarity from saved schedules');
 console.log('PASS: multi-card add, exact spelling, case, phrases, duplicate prevention and existing collection limit');
 console.log(`PASS: ${kokoroWords.size} Kokoro word clips and complete expansion audio coverage`);
 console.log(`PASS: ${expansion.length} expansion picture files, ${expansionImages.size} distinct scenes and legacy card rendering`);

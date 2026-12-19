@@ -27,8 +27,10 @@ if (exampleFiles.size !== examples.size || Math.abs(voiceCounts.female-voiceCoun
 }
 const html=fs.readFileSync('source/index.template.html','utf8')
 .replace('/* GARDEN_WORLD_CSS */',()=>fs.readFileSync('source/garden-world.css','utf8'))
+.replace('/* LEARNING_STATS_CSS */',()=>fs.readFileSync('source/stats.css','utf8'))
 .replace('/* GARDEN_LIFE */',()=>fs.readFileSync('source/garden-life.js','utf8'))
 .replace('/* GARDEN_CLIENT */',fs.readFileSync('source/garden-client.js','utf8'))
+.replace('/* LEARNING_STATS_CLIENT */',()=>fs.readFileSync('source/stats-client.js','utf8'))
 .replace('/* CATALOG_BATCH */',()=>fs.readFileSync('source/catalog-batch.js','utf8'))
 .replace('/* EXAMPLES_CLIENT */',()=>fs.readFileSync('source/card-examples.js','utf8')
   .replace('/* CARD_EXAMPLE_DATA */',()=>JSON.stringify([...examples]).replaceAll('<','\\u003c'))
