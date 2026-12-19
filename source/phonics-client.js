@@ -54,7 +54,7 @@ async function playPhonicSegment(segment) {
     return;
   }
   const request = ++speechRequest;
-  const url = new URL('assets/ipa/' + encodeURIComponent(segment.ipa) + '.mp3?v=kokoro-combinations', document.baseURI).href;
+  const url = new URL('assets/ipa/' + encodeURIComponent(segment.ipa) + '.mp3?v=ipa-volume-1', document.baseURI).href;
   try {
     await playPronunciationClip(url, false, request);
   } catch {

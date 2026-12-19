@@ -272,7 +272,8 @@ assert.equal(utterances.length,7);
 console.log('PASS: answer plays word then English example, with saved example audio, fallback, replay and cancellation');
 
 const ipaPack = JSON.parse(fs.readFileSync('audio-phonemes/ipa-recordings.json','utf8'));
-const allIpaClips = Object.assign({}, ipaPack.clips, ipaPack.kokoro);
+const allIpaClips = JSON.parse(fs.readFileSync('audio-phonemes/ipa-playback.json','utf8'));
+assert.deepEqual(Object.keys(allIpaClips).sort(), [...Object.keys(ipaPack.clips), ...Object.keys(ipaPack.kokoro)].sort());
 const symbols = new Set(catalog.words.flatMap(card => ctx.spellingAid(card.word).segments.map(part => part.ipa)).filter(Boolean));
 for (const symbol of symbols) {
   assert(allIpaClips[symbol], `Missing /${symbol}/ audio`);
@@ -331,7 +332,7 @@ for (const [segment, symbol] of [
   const beforeCount = ipaInstances.length;
   const finished = ctx.playPhonicSegment(segment);
   assert.equal(ipaPath(latestIpa()),`/word-garden/assets/ipa/${symbol}.mp3`);
-  assert.equal(new URL(latestIpa().url).searchParams.get('v'),'kokoro-combinations');
+  assert.equal(new URL(latestIpa().url).searchParams.get('v'),'ipa-volume-1');
   latestIpa().end();
   await finished;
   assert.equal(ipaInstances.length,beforeCount+1);
