@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createContext,runInContext} from 'node:vm';
 import {gardenPlantProgress,gardenProgress,gardenPractice,mergeGardenEvents,cleanGardenEvents,mergeFlowerbeds,flowerbedChallenges,flowerbedPlants,gardenExpedition,gardenAnimalProgress,gardenAnimalFeedKey,gardenAchievements,NEW_FOOD_RULES_DAY,GARDEN_ANIMALS} from './source/garden-core.mjs';
 import {cleanLearning,emptyDevice,recordChanges,materialize,mergeOwnDevice,seal,unseal,bytesToBase64} from './source/gist-core.mjs';
 const date='2026-11-01';const base={cards:[{id:'card1',word:'river',zh:'河流',reps:0,due:0,interval:0}],history:{}};
@@ -265,3 +267,54 @@ for (let index = 0; index < 25; index++) {
 assert.equal(gardenProgress(increasedCapGarden, '2026-11-22').water, 50);
 assert.equal(gardenProgress(increasedCapGarden, '2026-11-23').todayWater, 0);
 console.log('PASS: daily cap raised to 30, duplicate prevention and historical water preservation');
+
+const makeMotionNode = hidden => ({hidden,dataset:{},style:{setProperty(name,value){this[name]=value;}}});
+const fenButton = makeMotionNode(false);
+const shuttle = makeMotionNode(true);
+const status = {textContent:''};
+const life = {friends:[{id:'fen-fen',button:fenButton,x:43,y:80}],saucer:shuttle,flight:null,
+  scene:{dataset:{paused:'false'}},reduced:{matches:false}};
+let tapTime=0;
+const motion = createContext({life,performance:{now:()=>tapTime},document:{getElementById:()=>status}});
+runInContext(readFileSync('source/garden-life.js','utf8')+'\ngardenLife=life;',motion);
+assert.equal(motion.tapFenFen(fenButton),false);
+tapTime=400;
+assert.equal(motion.tapFenFen(fenButton),false);
+assert(shuttle.hidden);
+tapTime=800;
+assert.equal(motion.tapFenFen(fenButton),true);
+assert.match(status.textContent,/呼叫了飛碟/);
+assert.equal(shuttle.dataset.phase,'arriving');
+let flightTime=0;
+for (const [time,phase,rider,shipHidden,fenHidden] of [
+  [4,'landed','false',false,false],
+  [7,'riding','true',false,true],
+  [8.2,'riding','true',false,true],
+  [11,'away','false',true,true],
+  [15,'returning','true',false,true],
+  [17.25,'disembarking','true',false,true],
+  [18,'disembarking','false',false,false],
+  [20,'leaving-empty','false',false,false]
+]) {
+  motion.moveGardenSaucer(life,time-flightTime);
+  flightTime=time;
+  assert.deepEqual([shuttle.dataset.phase,shuttle.dataset.rider,shuttle.hidden,fenButton.hidden],
+    [phase,rider,shipHidden,fenHidden]);
+  assert(parseFloat(shuttle.style.top)>=52,'The saucer should leave through the side with its hull in view');
+  if (phase==='away') assert(Math.abs(parseFloat(shuttle.style.left)-50)>=77);
+}
+motion.moveGardenSaucer(life,2);
+assert.equal(life.flight,null);
+assert(shuttle.hidden && !fenButton.hidden);
+assert.equal(fenButton.dataset.motion,'idle');
+assert.equal(fenButton.dataset.backFromFlight,'');
+assert(life.friends[0].rest>=6);
+assert(parseFloat(fenButton.style.left)>=13 && parseFloat(fenButton.style.left)<=87);
+tapTime=4100;
+assert.equal(motion.tapFenFen(fenButton),false);
+tapTime=6000;
+assert.equal(motion.tapFenFen(fenButton),false);
+tapTime=6150;
+assert.equal(motion.tapFenFen(fenButton),false);
+assert(shuttle.hidden);
+console.log('PASS: triple tap calls the saucer, which departs and returns with Fen Fen before leaving empty');

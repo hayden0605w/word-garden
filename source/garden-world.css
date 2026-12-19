@@ -355,235 +355,123 @@
   touch-action: manipulation;
   filter: drop-shadow(1px 4px 3px #25412268);
 }
-.flowerbed-world .habitat-buddy:not(.alien-roamer) {
-  animation: var(--critter-path, critter-roam) var(--critter-pace) ease-in-out var(--critter-delay) infinite;
-}
-.habitat-buddy:not(.alien-roamer) .garden-critter-sprite {
-  animation: critter-face var(--critter-pace) step-end var(--critter-delay) infinite;
-}
-.habitat-buddy[data-creature="squirrel"] {
-  --critter-pace:18s; --critter-delay:-4s; --travel-x:14%; --travel-y:-4%;
-  --critter-path:critter-scamper; --pose-pace:4.8s; --pose-delay:-1s;
-}
-.habitat-buddy[data-creature="hedgehog"] {
-  --critter-pace:25s; --critter-delay:-9s; --travel-x:-9%; --travel-y:4%;
-  --facing-out:-1; --critter-width:clamp(49px,7.4%,87px); --pose-pace:6s;
-}
-.habitat-buddy[data-creature="cat"] {
-  --critter-pace:23s; --critter-delay:-15s; --travel-x:14%; --travel-y:0%;
-  --critter-width:clamp(56px,9%,106px); --pose-pace:5.7s; --pose-delay:-3s;
-}
-.habitat-buddy[data-creature="turtle"] {
-  --critter-pace:32s; --critter-delay:-5s; --travel-x:-7%; --travel-y:6%;
-  --facing-out:-1; --critter-width:clamp(47px,8%,90px); --pose-pace:7.3s; --pose-delay:-2s;
-}
-.habitat-buddy[data-creature="duck"] {
-  --critter-pace:16s; --critter-delay:-2s; --travel-x:-8%; --travel-y:-4%;
-  --facing-out:-1; --critter-width:clamp(50px,8%,90px); --pose-pace:4s;
-}
-.habitat-buddy[data-creature="owl"] {
-  --critter-pace:22s; --critter-delay:-6s; --travel-x:7%; --travel-y:-5%;
-  --critter-path:critter-perch; --pose-pace:4.2s; --pose-delay:-2s;
-}
-.habitat-buddy[data-creature="mian-mian"] {
-  --critter-pace:35s; --critter-delay:-2s;
-  --critter-path:rabbit-garden-route; --critter-width:clamp(56px,9.4%,108px);
-}
-.habitat-buddy:is([data-creature="share-bear"],[data-creature="hopeful-heart-bear"]) {
-  --critter-width:calc(var(--alien-size) * 1.2 + 8px);
-}
-.habitat-buddy[data-creature="share-bear"] {
-  --critter-pace:27s; --critter-delay:-6s; --travel-x:16%; --travel-y:7%;
-  --pose-pace:8s; --pose-delay:-2s;
-}
-.habitat-buddy[data-creature="hopeful-heart-bear"] {
-  --critter-pace:29s; --critter-delay:-13s; --travel-x:17%; --travel-y:7%;
-  --pose-pace:8.7s; --pose-delay:-4s;
-}
-.habitat-buddy .mian-mian-sprite.garden-critter-sprite {
-  animation: rabbit-garden-facing var(--critter-pace) step-end var(--critter-delay) infinite,
-    rabbit-hop-activity var(--critter-pace) step-end var(--critter-delay) infinite,
-    rabbit-hop-height 1.27s ease-in-out var(--critter-delay) infinite;
-}
-.mian-mian-sprite.garden-critter-sprite:not(.animal-portrait)::before {
-  animation: rabbit-hop-pose 1.27s step-end var(--critter-delay) infinite;
-}
-.mian-mian-sprite .garden-critter-active { animation:none; }
-
-@keyframes rabbit-garden-route {
-  0%, 6%, 95%, 100% { left:var(--animal-x); top:var(--animal-y); }
-  19% { left:59%; top:93%; }
-  31%, 38% { left:86%; top:86%; }
-  52% { left:57%; top:80%; }
-  62% { left:33%; top:77%; }
-  72%, 80% { left:12%; top:83%; }
-}
-@keyframes rabbit-garden-facing {
-  0%, 80%, 100% { scale:1 1; }
-  38% { scale:-1 1; }
-}
-@keyframes rabbit-hop-activity {
-  0%, 31%, 72%, 95%, 100% { --rabbit-hop:0%; --rabbit-crouch:0%; --rabbit-air:0%; }
-  6%, 38%, 80% { --rabbit-hop:-19%; --rabbit-crouch:33.333%; --rabbit-air:66.667%; }
-}
-@keyframes rabbit-hop-height {
-  0%, 14%, 77%, 100% { translate:0 0; }
-  43%, 50% { translate:0 var(--rabbit-hop,0%); }
-}
-@keyframes rabbit-hop-pose {
-  0%, 76%, 100% { background-position:center top; }
-  9% { background-position:center var(--rabbit-crouch,0%); }
-  25% { background-position:center var(--rabbit-air,0%); }
-}
-
-@keyframes critter-roam {
-  0%, 7%, 90%, 100% { left:var(--animal-x); top:var(--animal-y); }
-  41%, 53% { left:calc(var(--animal-x) + var(--travel-x)); top:calc(var(--animal-y) + var(--travel-y)); }
-}
-@keyframes critter-scamper {
-  0%, 12%, 84%, 100% { left:var(--animal-x); top:var(--animal-y); }
-  21% { top:calc(var(--animal-y) - 9%); }
-  30%, 54% { left:calc(var(--animal-x) + var(--travel-x)); top:calc(var(--animal-y) + var(--travel-y)); }
-  73% { top:calc(var(--animal-y) - 8%); }
-}
-@keyframes critter-perch {
-  0%, 32%, 86%, 100% { left:var(--animal-x); top:var(--animal-y); }
-  41%, 75% { top:calc(var(--animal-y) - 15%); }
-  48%, 68% { left:calc(var(--animal-x) + var(--travel-x)); top:calc(var(--animal-y) + var(--travel-y)); }
-}
-@keyframes critter-face {
-  0%, 96%, 100% { scale: var(--facing-out,1) 1; }
-  54% { scale: calc(-1 * var(--facing-out,1)) 1; }
-}
-
-.flowerbed-buddy .garden-critter-sprite { filter: drop-shadow(1px 4px 3px #25412255); }
-.flowerbed-buddy-butterfly .garden-critter-sprite {
-  --pose-pace:.38s;
-  transform-origin:center;
-  animation: butterfly-flutter .38s ease-in-out infinite;
-}
-.flowerbed-buddy-bird .garden-critter-sprite { --pose-pace:1.1s; animation: songbird-facing var(--bird-pace) step-end infinite; }
-.flowerbed-buddy-rabbit .garden-critter-sprite { --pose-pace:1.9s; animation: rabbit-gesture var(--rabbit-pace) ease-in-out infinite; }
-@keyframes butterfly-flutter { 0%,100% {scale:1 1} 45% {scale:.72 1.04} }
-@keyframes songbird-facing { 0%,79%,100% {scale:-1 1} 53% {scale:1 1} }
-@keyframes rabbit-gesture {
-  0%,12%,36%,55%,80%,100% { translate:0; }
-  16%,24%,32%,61%,69%,77% { translate:0 -11%; }
-  0%,36% { scale:1 1; }
-  56%,80% { scale:-1 1; }
-  96%,100% { scale:1 1; }
-}
-.flowerbed-world[data-paused="true"] :is([data-creature], .garden-critter-sprite, .garden-critter-active),
-.flowerbed-world[data-paused="true"] .garden-critter-sprite::before,
-.flowerbed-world [data-creature]:is([data-greeting], :focus-visible, :disabled),
-.flowerbed-world [data-creature]:is([data-greeting], :focus-visible, :disabled) :is(.garden-critter-sprite, .garden-critter-active),
-.flowerbed-world [data-creature]:is([data-greeting], :focus-visible, :disabled) .garden-critter-sprite::before { animation-play-state:paused; }
-[data-greeting] .garden-critter-sprite::before { visibility:hidden; }
-[data-greeting] .garden-critter-active { visibility:visible; animation:none; opacity:1; }
-@media (hover:hover) {
-  .flowerbed-world [data-creature]:hover,
-  [data-creature]:hover :is(.garden-critter-sprite,.garden-critter-active),
-  [data-creature]:hover .garden-critter-sprite::before { animation-play-state:paused; }
-}
-.flowerbed-world .habitat-buddy:hover { transform: translate(-50%,-75%); filter: drop-shadow(0 0 6px #f7d783); }
-.flowerbed-world .habitat-buddy:disabled { opacity: 1; pointer-events: none; }
-.habitat-buddy .flowerbed-art { animation: animal-breathe 4.8s ease-in-out infinite; }
-.flowerbed-world[data-paused="true"] .habitat-buddy .flowerbed-art { animation-play-state: paused; }
-@keyframes animal-breathe { 0%,100% {scale:1} 50% {scale:1.025 .97} }
-
+/* The scene supplies positions and directions; each sprite supplies its own gait. */
+.flowerbed-world [data-creature] { animation: none; }
+.flowerbed-world [data-creature][hidden], .garden-saucer[hidden] { display: none; }
+.flowerbed-world .flowerbed-buddy-rabbit { bottom:auto; top:88%; translate:-50% -82%; }
+.habitat-buddy[data-creature="hedgehog"] { --critter-width:clamp(49px,7.4%,87px); }
+.habitat-buddy[data-creature="turtle"] { --critter-width:clamp(47px,8%,90px); }
+.habitat-buddy[data-creature="duck"] { --critter-width:clamp(50px,8%,90px); --pose-pace:5.4s; }
+.habitat-buddy[data-creature="mian-mian"] { --critter-width:clamp(56px,9.4%,108px); }
+.habitat-buddy:is([data-creature="share-bear"],[data-creature="hopeful-heart-bear"]) { --critter-width:calc(var(--alien-size) * 1.2 + 8px); }
 .flowerbed-world .alien-roamer {
-  z-index: 6;
-  --alien-pace: 54s;
-  --alien-delay: -13s;
-  --alien-poses: url("assets/fen-fen-poses.webp");
-  --alien-flight-pose: url("assets/fen-fen-flight.webp");
-  animation: var(--alien-route,fen-fen-roam) var(--alien-pace) linear var(--alien-delay) infinite;
+  --critter-width:calc(var(--alien-size) + 8px);
+  --alien-poses:url("assets/fen-fen-poses.webp");
+  --alien-flight-pose:url("assets/fen-fen-flight.webp");
 }
 .flowerbed-world .alien-roamer[data-creature="lan-lan"] {
-  --alien-pace:58s;
-  --alien-delay:-2s;
   --alien-poses:url("assets/lan-lan-poses.webp");
   --alien-flight-pose:url("assets/lan-lan-flight.webp");
-  --alien-route:lan-lan-roam;
-  --alien-facing:lan-lan-facing;
 }
-.alien-turn {
-  display: block;
-  position: relative;
-  width: var(--alien-size);
-  aspect-ratio: 1;
-  animation: var(--alien-facing,fen-fen-facing) var(--alien-pace) step-end var(--alien-delay) infinite;
+.flowerbed-world [data-creature] .creature-facing { display:block; }
+.flowerbed-world [data-facing="left"] .creature-facing { scale:-1 1; }
+.flowerbed-world .habitat-buddy:hover { filter:drop-shadow(0 0 6px #f7d783); }
+.flowerbed-world .habitat-buddy:disabled { opacity:1; pointer-events:none; }
+.flowerbed-buddy .garden-critter-sprite { filter:drop-shadow(1px 4px 3px #25412255); }
+.alien-turn { display:block; position:relative; width:var(--alien-size); aspect-ratio:1; }
+.alien-turn > :is(.alien-idle,.alien-flight,.alien-wave) {
+  position:absolute; inset:0; background:var(--alien-poses) 0 0 / 200% 200% no-repeat;
 }
-.alien-turn > span {
-  position: absolute;
-  inset: 0;
-  background: var(--alien-poses) no-repeat;
-  background-size: 200% 200%;
+.alien-turn > .alien-flight { background:var(--alien-flight-pose) center / contain no-repeat; }
+.alien-turn > .alien-wave { background-position:100% 100%; }
+.alien-turn > :is(.alien-flight,.alien-wave), .plush-steps { display:none; }
+[data-motion="fly"] .alien-idle, [data-greeting] .alien-idle,
+[data-greeting] .alien-turn > .alien-flight { visibility:hidden; }
+[data-motion="fly"] .alien-turn > .alien-flight,
+[data-greeting] .alien-turn > .alien-wave { display:block; }
+[data-motion="fly"] .alien-flight { animation:alien-bank 1.45s ease-in-out infinite; }
+@keyframes alien-bank { 0%,100% {rotate:-6deg} 50% {rotate:6deg} }
+
+.plush-steps {
+  position:absolute; inset:0;
+  --plush-sheet:var(--critter-image);
+  --plush-sheet-size:100% 200%;
+  --plush-leg-line:78%;
+  --plush-leg-split:54%;
+  --plush-pace:1.16s;
 }
-.alien-idle { animation: alien-idle var(--alien-pace) step-end var(--alien-delay) infinite; }
-.alien-turn > .alien-walk {
-  opacity: 0;
-  animation: alien-stride .56s steps(1,end) infinite,
-    alien-walk var(--alien-pace) step-end var(--alien-delay) infinite;
+.alien-turn .plush-steps {
+  --plush-sheet:var(--alien-poses);
+  --plush-sheet-size:200% 200%;
+  --plush-leg-line:80%;
+  --plush-leg-split:53%;
+  --plush-pace:1.05s;
 }
-.alien-turn > .alien-flight {
-  opacity: 0;
-  background: var(--alien-flight-pose) center / contain no-repeat;
-  animation: alien-airborne var(--alien-pace) step-end var(--alien-delay) infinite,
-    alien-glide var(--alien-pace) ease-in-out var(--alien-delay) infinite;
+.plush-steps > span { position:absolute; inset:0; background:var(--plush-sheet) 0 0 / var(--plush-sheet-size) no-repeat; }
+.plush-body {
+  clip-path:inset(0 0 calc(100% - var(--plush-leg-line) - 2%) 0);
+  animation:plush-body-bob calc(var(--plush-pace)/2) ease-in-out infinite;
 }
-.alien-turn > .alien-wave { display:none; background-position:100% 100%; }
-.flowerbed-world[data-paused="true"] .alien-roamer,
-.flowerbed-world[data-paused="true"] .alien-roamer .alien-turn,
-.flowerbed-world[data-paused="true"] .alien-roamer .alien-turn > span,
-.alien-roamer:is([data-greeting],:focus-visible, :disabled),
-.alien-roamer:is([data-greeting],:focus-visible, :disabled) :is(.alien-turn,.alien-turn > span) { animation-play-state:paused; }
+.plush-foot { animation:plush-stride var(--plush-pace) ease-in-out infinite; transform-origin:50% var(--plush-leg-line); }
+.plush-foot-left { clip-path:inset(var(--plush-leg-line) calc(100% - var(--plush-leg-split)) 0 0); }
+.plush-foot-right { clip-path:inset(var(--plush-leg-line) 0 0 var(--plush-leg-split)); animation-delay:calc(var(--plush-pace)/-2); }
+@keyframes plush-body-bob { 0%,100% {translate:0 0} 50% {translate:0 -1.5%} }
+@keyframes plush-stride {
+  0%,100% {transform:translate(-4%,0) rotate(9deg)}
+  48% {transform:translate(5%,-3%) rotate(-13deg)}
+  65% {transform:translate(4%,0) rotate(-5deg)}
+}
+[data-motion="walk"]:not([data-greeting]) .plush-steps { display:block; }
+[data-motion="walk"]:not([data-greeting]) :is(.alien-idle,.plush-bear .garden-critter-active),
+[data-motion="walk"]:not([data-greeting]) .plush-bear::before { visibility:hidden; }
+[data-greeting] .garden-critter-sprite::before { visibility:hidden; }
+[data-greeting] .garden-critter-active { visibility:visible; animation:none; opacity:1; }
+
+[data-motion="walk"]:not([data-greeting]) :is(.mian-mian-sprite,.flowerbed-buddy-rabbit .garden-critter-sprite) { animation:garden-hop .73s ease-in-out infinite; }
+.mian-mian-sprite.garden-critter-sprite:not(.animal-portrait)::before { animation:none; }
+[data-motion="walk"]:not([data-greeting]) .mian-mian-sprite.garden-critter-sprite::before { animation:rabbit-hop-pose .73s step-end infinite; }
+.mian-mian-sprite .garden-critter-active { animation:none; }
+@keyframes garden-hop { 0%,100% {translate:0} 42% {translate:0 -16%} }
+@keyframes rabbit-hop-pose { 0%,79% {background-position:center top} 11% {background-position:center 33.333%} 33% {background-position:center 66.667%} }
+.flowerbed-buddy-butterfly .garden-critter-sprite { --pose-pace:.37s; animation:butterfly-flutter .37s ease-in-out infinite; }
+@keyframes butterfly-flutter { 0%,100% {scale:1 1} 45% {scale:.69 1.04} }
+.flowerbed-buddy-bird .garden-critter-sprite::before { animation:none; opacity:1; }
+.flowerbed-buddy-bird:not([data-greeting]) .garden-critter-active { animation:none; opacity:0; }
+.flowerbed-buddy-bird[data-motion="fly"] .garden-critter-sprite::before { background-position:center bottom; }
+[data-motion="fly"]:is(.flowerbed-buddy-bird,[data-creature="owl"]) .garden-critter-sprite { animation:bird-wingbeat .46s ease-in-out infinite; }
+[data-motion="fly"][data-creature="owl"] .garden-critter-sprite { --pose-pace:.46s; }
+@keyframes bird-wingbeat { 0%,100% {translate:0 1%; rotate:3deg; scale:1 .97} 50% {translate:0 -4%; rotate:-4deg; scale:1 1} }
+[data-motion="walk"]:is([data-creature="duck"],[data-creature="cat"],[data-creature="squirrel"]) .garden-critter-sprite { animation:little-steps .47s ease-in-out infinite; }
+@keyframes little-steps { 0%,100% {translate:0; rotate:-2deg} 48% {translate:0 -5%; rotate:2deg} }
+
+.garden-saucer {
+  position:absolute; z-index:12; width:clamp(108px,22%,205px); aspect-ratio:1.74;
+  transform:translate(-50%,-100%) rotate(var(--ship-tilt,0deg)); pointer-events:none;
+  filter:drop-shadow(1px 6px 6px #24465055);
+}
+.garden-saucer-hull { position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:contain; }
+.garden-saucer-passenger {
+  position:absolute; z-index:2; left:50%; top:14%; width:39%; height:65%;
+  transform:translate(-50%,-34%); object-fit:contain; object-position:top;
+  clip-path:inset(0 0 29%); visibility:hidden;
+}
+.garden-saucer[data-rider="true"] .garden-saucer-passenger { visibility:visible; }
+.flowerbed-world [data-creature="fen-fen"][data-back-from-flight] { z-index:6; }
+.flowerbed-world [data-creature="fen-fen"][data-boarding] { z-index:13; }
+.garden-saucer::before {
+  content:""; position:absolute; z-index:0; inset:61% 28% -27%;
+  background:radial-gradient(ellipse at top,#fff2b4cf,#a8ffff4f 64%,transparent 75%);
+  animation:saucer-lights 1s ease-in-out infinite alternate;
+  clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);
+}
+.garden-saucer:is([data-phase="landed"],[data-phase="disembarking"])::before { visibility:hidden; }
+@keyframes saucer-lights { from {opacity:.52;scale:.9 .74} to {opacity:1;scale:1 1} }
+.flowerbed-world:is([data-paused="true"],[data-in-view="false"]) :is([data-creature] *, .garden-saucer)::before,
+.flowerbed-world:is([data-paused="true"],[data-in-view="false"]) [data-creature] *,
+.flowerbed-world [data-creature]:is([data-greeting],:focus-visible) *,
+.flowerbed-world [data-creature]:is([data-greeting],:focus-visible) *::before { animation-play-state:paused; }
 @media (hover:hover) {
-  .alien-roamer:hover,
-  .alien-roamer:hover :is(.alien-turn,.alien-turn > span) { animation-play-state:paused; }
-}
-.alien-roamer[data-greeting] :is(.alien-idle,.alien-walk,.alien-flight) { visibility:hidden; }
-.alien-roamer[data-greeting] .alien-wave { display:block; }
-@keyframes fen-fen-roam {
-  0%, 5%, 93%, 100% { left:var(--animal-x); top:var(--animal-y); }
-  25%, 34% { left:84%; top:85%; }
-  36% { left:82%; top:69%; }
-  39% { left:70%; top:43%; }
-  42% { left:51%; top:28%; }
-  45% { left:32%; top:31%; }
-  49% { left:17%; top:53%; }
-  52%, 63% { left:16%; top:82%; }
-  80% { left:30%; top:90%; }
-}
-@keyframes fen-fen-facing { 0%, 63%, 100% { scale:1 1; } 34% { scale:-1 1; } }
-@keyframes lan-lan-roam {
-  0%, 5%, 93%, 100% { left:var(--animal-x); top:var(--animal-y); }
-  16% { left:40%; top:72%; }
-  25%, 34% { left:14%; top:81%; }
-  36% { left:18%; top:65%; }
-  39% { left:31%; top:48%; }
-  42% { left:47%; top:38%; }
-  45% { left:65%; top:39%; }
-  49% { left:80%; top:52%; }
-  52%, 63% { left:86%; top:72%; }
-  80% { left:77%; top:83%; }
-}
-@keyframes lan-lan-facing { 0%, 63%, 100% { scale:-1 1; } 34% { scale:1 1; } }
-@keyframes alien-idle { 0%, 25%, 52%, 93%, 100% { opacity:1; } 5%, 34%, 63% { opacity:0; } }
-@keyframes alien-walk { 0%, 25%, 93%, 100% { opacity:0; } 5%, 63% { opacity:1; } }
-@keyframes alien-airborne { 0%, 52%, 100% { opacity:0; } 34% { opacity:1; } }
-@keyframes alien-glide {
-  0%, 34%, 52%, 100% { transform:none; }
-  39% { transform:rotate(-12deg) scale(1.04); }
-  44% { transform:rotate(-4deg) scale(1.04); }
-  49% { transform:rotate(12deg); }
-}
-@keyframes alien-stride { 0%,100% { background-position:100% 0; } 50% { background-position:0 100%; } }
-@media (prefers-reduced-motion: reduce) {
-  .flowerbed-world .alien-roamer,
-  .alien-turn,
-  .alien-turn > span,
-  .alien-turn > :is(.alien-walk,.alien-flight) { animation:none; }
+  .flowerbed-world [data-creature]:hover *, .flowerbed-world [data-creature]:hover *::before { animation-play-state:paused; }
 }
 
 @keyframes world-firefly {
@@ -618,12 +506,6 @@
 @media (prefers-reduced-motion: reduce) {
   .flowerbed-world::before { transition: none; }
   .flowerbed-world :is(.world-glint, .world-ripple) { animation: none; opacity: .5; }
-  .flowerbed-world :is(.garden-bloom, .habitat-buddy .flowerbed-art),
-  .flowerbed-world [data-creature].habitat-buddy,
-  .habitat-buddy:not(.alien-roamer) .garden-critter-sprite,
-  .habitat-buddy .mian-mian-sprite.garden-critter-sprite,
-  .flowerbed-buddy .garden-critter-sprite,
-  .mian-mian-sprite.garden-critter-sprite:not(.animal-portrait)::before,
-  .garden-critter-sprite:not(.animal-portrait)::before,
-  .garden-critter-active { animation: none; }
+  .flowerbed-world :is(.garden-bloom, [data-creature] *, .garden-saucer),
+  .flowerbed-world :is([data-creature] *, .garden-saucer)::before { animation:none; }
 }

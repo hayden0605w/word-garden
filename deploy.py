@@ -13,6 +13,28 @@ for image in ('garden-meadow.webp','fen-fen.webp','fen-fen-poses.webp','fen-fen-
               'lan-lan.webp','lan-lan-poses.webp','lan-lan-flight.webp'):
     shutil.copy2(root/'source/images'/image, out/'assets'/image)
 shutil.copytree(root/'source/images/garden', out/'assets/garden', dirs_exist_ok=True)
+example_audio_dir = out/'assets/example-audio'
+example_audio_dir.mkdir(exist_ok=True)
+example_pack = root/'example-audio-parts'
+example_clips = json.loads((example_pack/'catalog.json').read_text())
+expected_example_files = {clip['file'] for clip in example_clips.values()}
+packaged_example_files = set()
+for entry in json.loads((example_pack/'parts.json').read_text()):
+    if not re.fullmatch(r'\d{3}\.part', entry['file']):
+        raise ValueError('Invalid example audio archive part name')
+    part = (example_pack/entry['file']).read_bytes()
+    if len(part) != entry['size'] or hashlib.sha256(part).hexdigest() != entry['sha256']:
+        raise ValueError('Example audio checksum failed: '+entry['file'])
+    with zipfile.ZipFile(io.BytesIO(part)) as archive:
+        names = archive.namelist()
+        files = set(names)
+        if len(names) != len(files) or files & packaged_example_files or not files <= expected_example_files or any(
+                not re.fullmatch(r'\d{4}\.mp3', file) for file in files):
+            raise ValueError('Example audio archive does not match the catalog: '+entry['file'])
+        archive.extractall(example_audio_dir)
+        packaged_example_files.update(files)
+if packaged_example_files != expected_example_files:
+    raise ValueError('Example audio archive is incomplete')
 manifest=root/'assets-parts/manifest.json'
 if manifest.exists():
     chunks=[]

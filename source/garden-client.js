@@ -45,12 +45,14 @@ function gardenRewardSnapshot(progress) {
 }
 
 function gardenCreatureArt(creature,portrait=false) {
+  const walking='<span class="plush-steps"><span class="plush-foot plush-foot-left"></span><span class="plush-foot plush-foot-right"></span><span class="plush-body"></span></span>';
   if (creature.image) {
     if (portrait) return `<img class="animal-portrait" src="${creature.image}" alt="">`;
-    return '<span class="alien-turn"><span class="alien-idle"></span><span class="alien-walk"></span><span class="alien-flight"></span><span class="alien-wave"></span></span>';
+    return `<span class="alien-turn"><span class="alien-idle"></span>${walking}<span class="alien-flight"></span><span class="alien-wave"></span></span>`;
   }
-  return `<span class="garden-critter-sprite${portrait?' animal-portrait':''}${creature.id==='mian-mian'?' mian-mian-sprite':''}"
-    style="--critter-image:url('assets/garden/animals/${creature.id}.webp')"${portrait?'':' aria-hidden="true"'}>${portrait?'':'<span class="garden-critter-active"></span>'}</span>`;
+  const bear=creature.id==='share-bear'||creature.id==='hopeful-heart-bear';
+  return `<span class="garden-critter-sprite${portrait?' animal-portrait':''}${creature.id==='mian-mian'?' mian-mian-sprite':''}${bear?' plush-bear':''}"
+    style="--critter-image:url('assets/garden/animals/${creature.id}.webp')"${portrait?'':' aria-hidden="true"'}>${portrait?'':`<span class="garden-critter-active"></span>${bear?walking:''}`}</span>`;
 }
 
 function gardenAnimalHeading(animal) {
@@ -120,6 +122,8 @@ function toggleGardenAnimal(id) {
 function greetGardenAnimal(button,id) {
   const animal = GARDEN_ANIMALS.find(item => item.id === id);
   if (!animal) return;
+  if (id==='fen-fen' && tapFenFen(button)) return;
+  playGardenCall(id,true);
   greetGardenCreature(button,animal.reaction,gardenAnimalGestures[id]);
 }
 
@@ -258,6 +262,7 @@ function renderFlowerbed(progress,rewards = gardenRewardSnapshot(progress)) {
     <div class="garden-world-toolbar">
       <div class="garden-light-controls" role="group" aria-label="花園光景">${GARDEN_LIGHTS.map((light,index) =>
         `<button type="button" data-garden-light="${index}" aria-pressed="${index===lightIndex}" onclick="setGardenLight(${index})">${light.icon} ${light.name}</button>`).join('')}</div>
+      <button type="button" class="garden-sound" aria-pressed="${gardenSoundOn}" onclick="toggleGardenSound(this)">${gardenSoundOn?'🔊 動物聲音':'🔇 動物聲音'}</button>
     </div>
     <div class="flowerbed-scene flowerbed-world" id="flowerbed-scene" data-paused="${flowerbedMotionPaused}" data-light="${GARDEN_LIGHTS[lightIndex].id}" onclick="plantFlowerbedAt(event)"
       style="--ground-left:${FLOWERBED_GROUND.left}%;--ground-top:${FLOWERBED_GROUND.top}%;--ground-width:${FLOWERBED_GROUND.right-FLOWERBED_GROUND.left}%;--ground-height:${FLOWERBED_GROUND.bottom-FLOWERBED_GROUND.top}%">
@@ -268,8 +273,9 @@ function renderFlowerbed(progress,rewards = gardenRewardSnapshot(progress)) {
       ${decorations.map(item=>`<span class="world-decoration" data-decoration="${item.id}" aria-hidden="true">${gardenDecorationArt(item.id)}</span>`).join('')}
       ${editing?'<span class="flowerbed-planting-area" aria-hidden="true"></span>':''}
       ${plantsHtml}
-      ${visiting.map(visitor => `<button type="button" class="flowerbed-buddy flowerbed-motion-layer flowerbed-buddy-${visitor.id}" data-creature="${visitor.id}" onclick="greetFlowerbedVisitor(this,'${visitor.id}')" aria-label="跟${visitor.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true">${gardenCreatureArt(visitor)}</span>${sparkle}</button>`).join('')}
-      ${activeAnimals.map(animal=>`<button type="button" class="habitat-buddy${animal.image?' alien-roamer':''}" data-creature="${animal.id}" style="--animal-x:${animal.x}%;--animal-y:${animal.y}%" onclick="greetGardenAnimal(this,'${animal.id}')" aria-label="跟${animal.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true">${gardenCreatureArt(animal)}</span>${sparkle}</button>`).join('')}
+      ${visiting.map(visitor => `<button type="button" class="flowerbed-buddy flowerbed-buddy-${visitor.id}" data-creature="${visitor.id}" onclick="greetFlowerbedVisitor(this,'${visitor.id}')" aria-label="跟${visitor.name}打招呼" ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true"><span class="creature-facing">${gardenCreatureArt(visitor)}</span></span>${sparkle}</button>`).join('')}
+      ${activeAnimals.map(animal=>`<button type="button" class="habitat-buddy${animal.image?' alien-roamer':''}" data-creature="${animal.id}" data-x="${animal.x}" data-y="${animal.y}" style="--animal-x:${animal.x}%;--animal-y:${animal.y}%" onclick="greetGardenAnimal(this,'${animal.id}')" aria-label="跟${animal.name}打招呼" ${animal.id==='fen-fen'?'aria-description="快速連點三下呼叫飛碟"':''} ${editing?'disabled':''}><span class="flowerbed-art" aria-hidden="true"><span class="creature-facing">${gardenCreatureArt(animal)}</span></span>${sparkle}</button>`).join('')}
+      ${activeAnimals.some(animal=>animal.id==='fen-fen')?`<span class="garden-saucer" aria-hidden="true" hidden><img class="garden-saucer-hull" src="assets/garden/fen-fen-saucer.webp" alt=""><img class="garden-saucer-passenger" src="assets/fen-fen.webp" alt=""></span>`:''}
     </div>
     <div class="flowerbed-caption">
       <p id="flowerbed-status" role="status">${status}</p>
@@ -289,6 +295,7 @@ function redrawFlowerbed(focusSelector) {
   const decorationsOpen = current.querySelector('.garden-decoration-list')?.open;
   const animalsOpen = current.querySelector('.garden-animal-section')?.open;
   current.outerHTML = renderFlowerbed(gardenProgress(db.garden,day()));
+  startGardenLife();
   if (decorationsOpen) document.querySelector('.garden-decoration-list').open = true;
   document.querySelector('.garden-animal-section').open = !!(animalsOpen || focusSelector?.includes('data-animal-action'));
   document.querySelector('.flowerbed '+focusSelector)?.focus({preventScroll:true});
@@ -401,6 +408,7 @@ function saveFlowerbedPlanting(bed,id,planting) {
 
 function greetFlowerbedVisitor(button,id) {
   const move = flowerbedVisitorMoves[id];
+  playGardenCall(id,true);
   greetGardenCreature(button,move.reaction,move.jump);
 }
 

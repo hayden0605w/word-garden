@@ -1,4 +1,5 @@
 const builtInExamples = new Map(/* CARD_EXAMPLE_DATA */);
+const builtInExampleAudio = new Map(/* CARD_EXAMPLE_AUDIO */);
 const capitalizedExampleWords = new Map();
 for (const word of builtInExamples.keys()) {
   const lower = word.toLowerCase();
@@ -33,7 +34,12 @@ function cardExampleHtml(card, answer = false) {
 
 function speakCardExample(button) {
   stopPronunciation();
-  fallbackSpeech(button.dataset.example,false,++speechRequest,'no recording');
+  speakExample(button.dataset.example,++speechRequest);
+}
+
+function exampleAudioPath(sentence) {
+  const file = builtInExampleAudio.get(sentence);
+  return file ? `assets/example-audio/${file}` : undefined;
 }
 
 function showExampleFields(example) {

@@ -84,8 +84,25 @@ const answerFunctions = template.slice(template.indexOf('function showLetterHint
 assert(!template.includes('看提示'));
 const exampleRows = fs.readFileSync('source/card-examples.tsv','utf8').trimEnd().split(/\r?\n/)
   .map(line => {const [word,en,zh] = line.split('\t'); return [word,{en,zh}];});
+const recordedExamples = Object.entries(JSON.parse(fs.readFileSync('example-audio-parts/catalog.json','utf8')));
 vm.runInContext(fs.readFileSync('source/card-examples.js','utf8')
-  .replace('/* CARD_EXAMPLE_DATA */',JSON.stringify(exampleRows)),ctx);
+  .replace('/* CARD_EXAMPLE_DATA */',JSON.stringify(exampleRows))
+  .replace('/* CARD_EXAMPLE_AUDIO */',JSON.stringify(recordedExamples.map(([,clip])=>[clip.sentence,clip.file]))),ctx);
+const voices = {female:0,male:0};
+assert.equal(recordedExamples.length,exampleRows.length);
+for (const [word,{sentence,file,voice}] of recordedExamples) {
+  voices[voice]++;
+  assert.equal(ctx.cardExample({word}).en,sentence,word);
+  const path = `assets/example-audio/${file}`;
+  assert.equal(ctx.exampleAudioPath(sentence),path,word);
+  assert(fs.statSync(`_site/${path}`).size>500,word);
+}
+assert(Math.abs(voices.female-voices.male)<=1);
+const birdExample = ctx.cardExample({word:'bird'}).en;
+const birdPath = ctx.exampleAudioPath(birdExample);
+assert.equal(ctx.exampleAudioPath('A custom example.'), undefined);
+assert.equal(ctx.exampleAudioPath(birdExample),birdPath);
+console.log(`PASS: ${recordedExamples.length} fixed example recordings (${voices.female} female, ${voices.male} male)`);
 assert.equal(ctx.cardExample({word:'my'}).en,'This is my blue bag.');
 assert.notEqual(ctx.cardExample({word:'May'}).en,ctx.cardExample({word:'may'}).en);
 assert.equal(ctx.cardExample({word:'false'}).en,ctx.cardExample({word:'FALSE'}).en);
@@ -180,6 +197,8 @@ const speechSynthesis = {
 const wordSpeech = vm.createContext({
   Audio:WordAudio, setTimeout, clearTimeout, speechSynthesis, window:{speechSynthesis},
   SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
+  exampleAudioPath: () => undefined,
+  stopGardenCall() {},
   catalogData:{words:[{word:'stroll',expanded:true,audioReady:false}]},
   document:{getElementById:()=>null}, console:{warn() {}}
 });
@@ -229,7 +248,18 @@ await brokenRecording.finished;
 assert.equal(utterances.at(-1).text,'blue');
 utterances.at(-1).onend();
 assert.equal(utterances.at(-1).text,phrase);
-console.log('PASS: answer plays word then English example, with fallback, replay and cancellation');
+wordSpeech.exampleAudioPath = sentence => sentence===phrase ? '/examples/blue.mp3' : undefined;
+const naturalExample = await beginWordRecording(phrase);
+naturalExample.audio.end();
+await naturalExample.finished;
+const naturalClip = recordings.at(-1);
+assert.equal(naturalClip.url,'/examples/blue.mp3');
+assert.equal(utterances.length,6);
+naturalClip.onerror();
+await new Promise(setImmediate);
+assert.equal(utterances.length,7);
+assert.equal(utterances.at(-1).text,phrase);
+console.log('PASS: answer plays word then English example, with saved example audio, fallback, replay and cancellation');
 
 const audioInstances = [];
 const playbackTimers = new Map();

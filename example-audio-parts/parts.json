@@ -1,0 +1,232 @@
+[
+  {
+    "file": "000.part",
+    "size": 1149123,
+    "sha256": "f81b0ca33f4a480eb25c4b20c9bc914a112f7a8e8854c92bb9ccd1753fe3ceee"
+  },
+  {
+    "file": "001.part",
+    "size": 1109874,
+    "sha256": "058e09e49abb507f0496a7a6de77c2403a70c1fb94ec4d7c49ab765ad0e84bab"
+  },
+  {
+    "file": "002.part",
+    "size": 1115799,
+    "sha256": "fcabcb58e13816e325a140f34e4d71cab6ff49e3bcef0832764f25005cbbd23a"
+  },
+  {
+    "file": "003.part",
+    "size": 1042820,
+    "sha256": "db3981fcb283c96f19417286fbed0c5f70c9b34b0efd7e6c0bdff626d7b5a52a"
+  },
+  {
+    "file": "004.part",
+    "size": 1026282,
+    "sha256": "7d56faaeee3a13384e9739b7b038989c2bda8e159f452be1247c556b49379743"
+  },
+  {
+    "file": "005.part",
+    "size": 1083348,
+    "sha256": "d3b38a90d3104b9badc27d912388dea9fcae71db23ded1b6158408725d2f6dda"
+  },
+  {
+    "file": "006.part",
+    "size": 1094328,
+    "sha256": "25eeab1192b6127183aecde87a16c37a4780e67950c34ab791c917804208ddbb"
+  },
+  {
+    "file": "007.part",
+    "size": 1156235,
+    "sha256": "45e48ef9d7f77b1f4047e9b085965c3be9dd33a2ac31d4c6a28b1fedaea0d99f"
+  },
+  {
+    "file": "008.part",
+    "size": 1406979,
+    "sha256": "d5c701770dc67448c7c3fe6b5d8aa9f46c927fedea3ce204bd563cdcfb605357"
+  },
+  {
+    "file": "009.part",
+    "size": 1255785,
+    "sha256": "218027615bccf4bed04c8b67cbd6cda9a35601536bfb33d57eb2ae9b9156d402"
+  },
+  {
+    "file": "010.part",
+    "size": 1218023,
+    "sha256": "0973f6efe6e6d98df494aa3ec8b8744ee7850c4a946d1d849b8333b8b3c08d83"
+  },
+  {
+    "file": "011.part",
+    "size": 1245554,
+    "sha256": "8ad88efb8559764e74865c82cc5bb093962c53d5158337cbfda81ae0e6682ab5"
+  },
+  {
+    "file": "012.part",
+    "size": 1227112,
+    "sha256": "9acfa94fe18f14a2cc08b53570c4006b84659a147d7954a5d97c5d76ef2a94dd"
+  },
+  {
+    "file": "013.part",
+    "size": 1284319,
+    "sha256": "7eef19c260d56a29b45ee91ddf300f4e50a246d388e14b2dd950519a52fe1cb2"
+  },
+  {
+    "file": "014.part",
+    "size": 1263123,
+    "sha256": "97eb67275a07e56b8dcd80ff5562a1ccf3dbd053747282c278485074a7de78a5"
+  },
+  {
+    "file": "015.part",
+    "size": 1174655,
+    "sha256": "36ef3b604abf59f704b2f1fe1c7c5f6ab24eb9b6399ae7e5271b3080c7aad654"
+  },
+  {
+    "file": "016.part",
+    "size": 1113571,
+    "sha256": "13ea71508ef6e2dd6e27ace388a626199269f5a7d3300ac1d557b9e9e9ca1783"
+  },
+  {
+    "file": "017.part",
+    "size": 1175214,
+    "sha256": "c41f9f1c13693d1f495ac508bf3c557486ce24fb94c1ea9f1459caaf44889c63"
+  },
+  {
+    "file": "018.part",
+    "size": 1119112,
+    "sha256": "5b560b34cb051f15cf651a558cf96fac3c9e1ff8a7f6f2e6158f12e1e98939c4"
+  },
+  {
+    "file": "019.part",
+    "size": 1089077,
+    "sha256": "d83ae78a04d421dcd31c3647643084306f68fc64ab94389663be45bbcc64edf2"
+  },
+  {
+    "file": "020.part",
+    "size": 1345660,
+    "sha256": "4531dc006fa7895293bdcd3db61c7421bfbd3c8867dd381cf80a63154d2b0562"
+  },
+  {
+    "file": "021.part",
+    "size": 1352450,
+    "sha256": "fb681062241df4a90cd71cfc1526a4cf9ed45e11bd1af096b88eadb5b6d58dab"
+  },
+  {
+    "file": "022.part",
+    "size": 1102311,
+    "sha256": "d3ed1eee9b0ae418c7ef2063ee2ed23e81ccea89abec934041c9c09eca333a8b"
+  },
+  {
+    "file": "023.part",
+    "size": 1103173,
+    "sha256": "1d21f3ff0b0b8f6679e3962d67b0cfc7fec018f5c80ede72a7cb28a022ef615a"
+  },
+  {
+    "file": "024.part",
+    "size": 1142982,
+    "sha256": "581fde92432416287051b57b0529f1c57bf31ed6eaf2a4593deeed49424c685b"
+  },
+  {
+    "file": "025.part",
+    "size": 1217201,
+    "sha256": "631a4ad2e1c3c8b2e83231906be3c2b23965b15370710379d4f2637be856e37e"
+  },
+  {
+    "file": "026.part",
+    "size": 1113744,
+    "sha256": "cb5370a155f26235876dc998d6934370e51596f3cfe7caab5d652d213cd9b900"
+  },
+  {
+    "file": "027.part",
+    "size": 1209434,
+    "sha256": "617859eb9a83dcc021451ed84cdda75dfaad0894eb8f671121333109c7738d65"
+  },
+  {
+    "file": "028.part",
+    "size": 1148733,
+    "sha256": "1ba7ce7e66aa18a83bac43b4cd69091bc2f6d3aed118d197a7ac6192d61b66bf"
+  },
+  {
+    "file": "029.part",
+    "size": 1152835,
+    "sha256": "32596d1bbbdb304065ddf912b6d70c2fdd5cba265dd7f143cf8176270b742efd"
+  },
+  {
+    "file": "030.part",
+    "size": 1218770,
+    "sha256": "1f193c2715a9829c68164b59ec5bcbf38802a6c7d22633e058b31a1a570cc3fb"
+  },
+  {
+    "file": "031.part",
+    "size": 1231714,
+    "sha256": "1e29af07f05e1298d4badbfdf5c3492911e2136669dff0c74c8bbc04bd1cdd72"
+  },
+  {
+    "file": "032.part",
+    "size": 1205747,
+    "sha256": "a58ba51a4918e56a66922e2a3915c835c0171e593bf3577763c8fcf55fa388e3"
+  },
+  {
+    "file": "033.part",
+    "size": 1301675,
+    "sha256": "9b26dcb4a34567420bb33e2786f3039a15db92fa6b6912840da80eba2d804e9d"
+  },
+  {
+    "file": "034.part",
+    "size": 1161718,
+    "sha256": "5fa0ae2bd55fdcc84b3893188c8cde0c958a71f90b4fa7faf1551c1ad1aab410"
+  },
+  {
+    "file": "035.part",
+    "size": 1205552,
+    "sha256": "2382f1455fd73ca0646a0bd4be16cce4525e27b193c359b4daeac6e8241c9834"
+  },
+  {
+    "file": "036.part",
+    "size": 1105176,
+    "sha256": "1b0b9018a5982eb0bfdcdd579347737a8bd5496c7fe4d64a2c094a16909934f2"
+  },
+  {
+    "file": "037.part",
+    "size": 1107246,
+    "sha256": "e00ce4ea2767efb87ae81161a0a5ed519df8b250f83d8933857b3122f7079494"
+  },
+  {
+    "file": "038.part",
+    "size": 1079799,
+    "sha256": "146e656422f70aaba6d278d546e59f2958d5a7b66232674202e9182bc15aaf02"
+  },
+  {
+    "file": "039.part",
+    "size": 1164530,
+    "sha256": "9739e94e5ebbfb132f16303e993e212d2d3267d13a6aff7962a8ad68ab8d6b7c"
+  },
+  {
+    "file": "040.part",
+    "size": 1101098,
+    "sha256": "c4a5983ba0a84f5e833973ea1bedceb5210f021a6400639f7a8747376d67026f"
+  },
+  {
+    "file": "041.part",
+    "size": 1063403,
+    "sha256": "73a26b6bf2a5ed0f21cbc027d0b4febbaff3546530046f880d5c0ddaf49348d9"
+  },
+  {
+    "file": "042.part",
+    "size": 1161956,
+    "sha256": "da91b395ca5961f55b1f5d9e5851e7a7b64c6ea3459ce4c5e91493d752eed6d3"
+  },
+  {
+    "file": "043.part",
+    "size": 1180443,
+    "sha256": "67d5b8f81e932cca5ccf0356f976d1b57140f70a2c5542bf3daf617794ab6928"
+  },
+  {
+    "file": "044.part",
+    "size": 1049757,
+    "sha256": "ceefa7a57ab03e62231bb120b5d8f57b7589a1cda510a5f9bbf75195dbc12e09"
+  },
+  {
+    "file": "045.part",
+    "size": 463117,
+    "sha256": "2ed0d3da05c81381e289a6aaed640f856fcf3f00d1284b4bfd47e90bbf019e7d"
+  }
+]
