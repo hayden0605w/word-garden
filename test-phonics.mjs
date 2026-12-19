@@ -1,6 +1,4 @@
 import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
-import {webcrypto} from 'node:crypto';
-import {bytesToBase64, seal, unseal} from './source/gist-core.mjs';
 const bundle=JSON.parse(fs.readFileSync('source/phonics-data.json','utf8'));
 const data=Object.fromEntries(Object.entries(bundle.entries).map(([w,e])=>{const segments=e[0].map(([letters,ipa,cue,phones])=>({letters,ipa,cue:bundle.texts[cue],phones:phones?phones.split(' '):[]}));return [w,{segments,parts:segments.map(s=>s.letters),phonemes:segments.flatMap(s=>s.phones),note:bundle.texts[e[1]],kind:e[2]}]}));
 const catalog=JSON.parse(fs.readFileSync('_site/assets/catalog.json','utf8'));
@@ -41,10 +39,6 @@ for (const card of catalog.words.filter(card => card.expanded)) {
   for (const segment of aid.segments) {
     assert(segment.cue.trim(), word);
     assert.equal(Boolean(segment.ipa), segment.phones.length > 0, word);
-    for (const phone of segment.phones) {
-      const code = (phone === 'AH0' ? 'ax' : phone.replace(/[012]$/, '')).toLowerCase();
-      assert(fs.existsSync('_site/assets/phonemes/' + code + '.mp3'), `${word}: missing ${code} audio`);
-    }
   }
 }
 for (const [word, expected] of [
@@ -277,185 +271,77 @@ recordings.at(-1).end();
 assert.equal(utterances.length,7);
 console.log('PASS: answer plays word then English example, with saved example audio, fallback, replay and cancellation');
 
-const audioInstances = [];
-const playbackTimers = new Map();
-let timerId = 0;
-class PhonicAudio {
-  constructor() { this.played = []; this.paused = false; audioInstances.push(this); }
-  play() {
-    this.played.push(this.src);
-    this.onplaying?.();
-    return Promise.resolve();
-  }
-  pause() { this.paused = true; this.onpause?.(); }
+const ipaPack = JSON.parse(fs.readFileSync('audio-phonemes/ipa-recordings.json','utf8'));
+const allIpaClips = Object.assign({}, ipaPack.clips, ipaPack.joined);
+const symbols = new Set(catalog.words.flatMap(card => ctx.spellingAid(card.word).segments.map(part => part.ipa)).filter(Boolean));
+for (const symbol of symbols) {
+  assert(allIpaClips[symbol], `Missing /${symbol}/ audio`);
+  assert(fs.readFileSync(`_site/assets/ipa/${symbol}.mp3`).equals(Buffer.from(allIpaClips[symbol], 'base64')), symbol);
 }
-Object.assign(ctx, {
-  Audio:PhonicAudio, URL, speechRequest:0, playingAudio:null,
-  stopPronunciation() {
-    ctx.speechRequest++;
-    ctx.playingAudio?.pause();
-    ctx.playingAudio = null;
-  },
-  audioStatus(message) { ctx.status = message; },
-  clearAudioStatus() { ctx.status = null; },
-  setTimeout(callback) { playbackTimers.set(++timerId, callback); return timerId; },
-  clearTimeout(id) { playbackTimers.delete(id); },
+assert(Object.hasOwn(ipaPack.clips,'ɑːr'));
+assert(Object.hasOwn(ipaPack.joined,'ən'));
+assert.notEqual(ipaPack.joined['ən'],ipaPack.clips.n);
+assert(!template.includes('發音設定'));
+const builtHtml = fs.readFileSync('_site/index.html','utf8');
+assert(!builtHtml.includes('showPrivatePhonicsSettings'));
+assert(!builtHtml.includes('activatePrivatePhonics'));
+assert(builtHtml.includes('同步設定'));
+
+const ipaInstances = [];
+class IpaAudio {
+  constructor(url) { this.url = url; ipaInstances.push(this); }
+  play() { this.onplaying?.(); return Promise.resolve(); }
+  pause() { this.paused = true; this.onpause?.(); }
+  end() { this.ended = true; this.onended?.(); }
+}
+vm.runInContext(template.slice(template.indexOf('let audioStatusTimer='),template.indexOf('let navigationId=')),ctx);
+Object.assign(ctx,{
+  Audio:IpaAudio, URL, playingAudio:null, speechRequest:0, stopGardenCall(){},
+  window:{}, setTimeout, clearTimeout,
+  audioStatus(message) {ctx.status=message;},
+  clearAudioStatus() {ctx.status=null;},
   document:{baseURI:'https://example.test/word-garden/'},
   playPhonicSegment:realPhonicPlayer
 });
-ctx.playPhonicSegment(data.river.segments[0]);
-assert(audioInstances[0].src.split('?')[0].endsWith('/r.mp3'));
-ctx.playPhonicSegment(data.river.segments[1]);
-assert(audioInstances[0].paused);
-assert(audioInstances[1].src.split('?')[0].endsWith('/ih.mp3'));
-audioInstances[0].onended();
-assert.equal(audioInstances[0].played.length,1);
-assert.equal(ctx.playingAudio,audioInstances[1]);
-audioInstances[1].onended();
+const latestIpa = () => ipaInstances.at(-1);
+const ipaPath = audio => decodeURIComponent(new URL(audio.url).pathname);
+const firstSound = ctx.playPhonicSegment(data.river.segments[0]);
+const firstAudio = latestIpa();
+assert(ipaPath(firstAudio).endsWith('/assets/ipa/r.mp3'));
+const lateEnd = firstAudio.onended;
+const secondSound = ctx.playPhonicSegment(data.river.segments[1]);
+const secondAudio = latestIpa();
+assert(firstAudio.paused);
+lateEnd();
+await firstSound;
+assert.equal(ctx.playingAudio,secondAudio);
+assert(ipaPath(secondAudio).endsWith('/assets/ipa/ɪ.mp3'));
+secondAudio.end();
+await secondSound;
 assert.equal(ctx.playingAudio,null);
 assert.equal(ctx.status,null);
-ctx.playPhonicSegment(data.river.segments[3]);
-assert(audioInstances.at(-1).src.split('?')[0].endsWith('/er.mp3'));
-ctx.playPhonicSegment({phones:['AH0']});
-assert(audioInstances.at(-1).src.split('?')[0].endsWith('/ax.mp3'));
-ctx.playPhonicSegment({phones:['Y','UW1']});
-const combined = audioInstances.at(-1);
-assert(combined.src.split('?')[0].endsWith('/y.mp3'));
-combined.onended();
-assert(combined.src.split('?')[0].endsWith('/uw.mp3'));
-combined.onended();
-assert.equal(ctx.playingAudio,null);
-for (const word of ['car', 'heart', 'postcard']) {
-  const segment = data[word].segments.find(part => part.ipa === 'ɑːr');
-  assert(segment, word + ' should contain /ɑːr/');
-  ctx.playPhonicSegment(segment);
-  const rhoticVowel = audioInstances.at(-1);
-  assert.equal(new URL(rhoticVowel.src).pathname, '/word-garden/assets/phonemes/ar.mp3');
-  rhoticVowel.onended();
-  assert.equal(rhoticVowel.played.length, 1, word + ' should not play a separate /ɹ/');
-  assert.equal(ctx.playingAudio, null);
-}
-assert(fs.existsSync('_site/assets/phonemes/ar.mp3'), 'missing /ɑːr/ recording');
-for (const [part, file] of [[data.mountain.segments.at(-1),'schwa-n'],[data.nine.segments[2],'n']]) {
-  ctx.playPhonicSegment(part);
-  const example = audioInstances.at(-1);
-  assert.equal(new URL(example.src).pathname, '/word-garden/assets/phonemes/'+file+'.mp3');
-  assert(fs.existsSync('_site/assets/phonemes/'+file+'.mp3'));
-  example.onended();
-  assert.equal(example.played.length, 1);
-}
-ctx.playPhonicSegment(ctx.spellingAid('sustainable').segments.find(part => part.letters === 'ai'));
-const expansionAudio = audioInstances.at(-1);
-assert.equal(new URL(expansionAudio.src).pathname, '/word-garden/assets/phonemes/ey.mp3');
-expansionAudio.onended();
 
-const beforeSilent = audioInstances.length;
-ctx.playPhonicSegment({phones:[]});
-assert.equal(audioInstances.length,beforeSilent);
+for (const [segment, symbol] of [
+  [data.river.segments[3],'ɚ'],
+  [data.mountain.segments.at(-1),'ən'],
+  [data.nine.segments[2],'n'],
+  [data.car.segments.find(part=>part.ipa==='ɑːr'),'ɑːr'],
+  [ctx.spellingAid('sustainable').segments.find(part=>part.letters==='ai'),'eɪ']
+]) {
+  const beforeCount = ipaInstances.length;
+  const finished = ctx.playPhonicSegment(segment);
+  assert.equal(ipaPath(latestIpa()),`/word-garden/assets/ipa/${symbol}.mp3`);
+  latestIpa().end();
+  await finished;
+  assert.equal(ipaInstances.length,beforeCount+1);
+}
+const beforeSilent = ipaInstances.length;
+await ctx.playPhonicSegment({ipa:''});
+assert.equal(ipaInstances.length,beforeSilent);
 assert(ctx.status.includes('不發音'));
-ctx.playPhonicSegment({phones:['V']});
-const failedAudio = audioInstances.at(-1);
-failedAudio.onerror();
+const failed = ctx.playPhonicSegment({ipa:'v'});
+latestIpa().onerror();
+await failed;
 assert.equal(ctx.playingAudio,null);
 assert(ctx.status.includes('無法播放'));
-const codes = new Set(Object.values(data).flatMap(aid=>aid.phonemes).map(phone=>
-  phone === 'AH0' ? 'ax' : phone.replace(/[012]/g,'').toLowerCase()));
-for (const code of codes) {
-  assert(fs.existsSync('_site/assets/phonemes/'+code+'.mp3'), 'missing phoneme audio '+code);
-}
-console.log('PASS: segment audio, rapid click cancellation, weak vowels, multiple sounds, silence, errors and all phoneme assets');
-
-// A complete local pack takes priority. Its connected clips play exactly once.
-Object.assign(ctx, {Blob, atob});
-const symbols = new Set(Object.values(data).flatMap(entry => entry.segments.map(part => part.ipa)).filter(Boolean));
-const mp3 = fs.readFileSync('_site/assets/phonemes/ar.mp3').toString('base64');
-const privatePack = {format: 'wordgarden-private-ipa-v1',
-  clips: Object.fromEntries([...symbols].map(ipa => [ipa, mp3]))};
-assert.throws(() => ctx.parsePrivatePhonicsPack('{"format":"wordgarden-private-ipa-v1","clips":{}}'), /缺少/);
-const blobs = ctx.parsePrivatePhonicsPack(JSON.stringify(privatePack));
-assert.equal(Object.keys(blobs).length, symbols.size);
-assert.equal(blobs['ɑːr'].type, 'audio/mpeg');
-ctx.setPrivatePhonicsPack(blobs);
-ctx.playPhonicSegment(data.car.segments.find(part => part.ipa === 'ɑːr'));
-const privatePlayback = audioInstances.at(-1);
-assert(privatePlayback.src.startsWith('blob:'));
-privatePlayback.onended();
-assert.equal(privatePlayback.played.length, 1);
-assert.equal(ctx.playingAudio, null);
-ctx.setPrivatePhonicsPack();
-ctx.playPhonicSegment(data.river.segments[0]);
-assert(new URL(audioInstances.at(-1).src).pathname.endsWith('/r.mp3'));
-console.log('PASS: complete personal IPA pack validation, playback priority, single-clip playback and built-in fallback');
-
-const progressId = 'a'.repeat(32);
-const audioId = 'b'.repeat(32);
-const key = bytesToBase64(webcrypto.getRandomValues(new Uint8Array(32)));
-const config = {gistId: progressId, key};
-const remoteFiles = Object.create(null);
-const packFile = 'wordgarden-private-ipa.json';
-let creates = 0;
-let audioDownloads = 0;
-let failNextPointerWrite = true;
-async function mockGithub(path, options, account) {
-  assert.equal(account, config);
-  if (path === '/gists' && options.method === 'POST') {
-    const request = JSON.parse(options.body);
-    assert.equal(request.public, false);
-    assert(Object.values(request.files).every(file => {
-      const envelope = JSON.parse(file.content);
-      return envelope.format === 'wordgarden-encrypted-v1' && file.content.length < 1000000;
-    }));
-    creates++;
-    remoteFiles[audioId] = request.files;
-    return {id: audioId};
-  }
-  if (path === '/gists/' + progressId && options.method === 'PATCH') {
-    if (failNextPointerWrite) {
-      failNextPointerWrite = false;
-      throw new Error('connection interrupted');
-    }
-    Object.assign(remoteFiles, JSON.parse(options.body).files);
-    return {};
-  }
-  assert.equal(path, '/gists/' + audioId);
-  audioDownloads++;
-  return {files: remoteFiles[audioId]};
-}
-const audioBody = new Uint8Array(10000);
-audioBody.set([73, 68, 51]);
-const testSound = new Blob([audioBody], {type: 'audio/mpeg'});
-const legacySymbols = [...symbols].filter(ipa => ipa !== 'ən');
-const legacyClips = Object.fromEntries(legacySymbols.map(ipa => [ipa, testSound]));
-function audioDevice(legacy) {
-  const local = new Map(legacy ? [['active', legacy]] : []);
-  const device = vm.createContext({
-    Blob, atob, Date, crypto: webcrypto, gistConfig: config,
-    githubRequest: mockGithub, gistFileText: file => file.content, bytesToBase64, seal, unseal,
-    privatePhonicsStorage: async (_mode, action) => action({
-      get: key => local.get(key), put: (value, key) => local.set(key, value), delete: key => local.delete(key)
-    }),
-    setPrivatePhonicsPack: clips => {device.activeClips = clips;},
-    updatePrivatePhonicsStatus() {}, stopPronunciation() {},
-    parsePrivatePhonicsPack: ctx.parsePrivatePhonicsPack
-  });
-  vm.runInContext(fs.readFileSync('source/private-phonics-sync.js', 'utf8'), device);
-  return device;
-}
-const desktop = audioDevice(legacyClips);
-await desktop.activatePrivatePhonics(config);
-await assert.rejects(desktop.reconcilePrivatePhonics(null, config), /interrupted/);
-await desktop.reconcilePrivatePhonics(null, config);
-assert.equal(creates, 1, 'Retry must reuse uploaded audio');
-assert(Object.keys(remoteFiles[audioId]).length > 1);
-const tablet = audioDevice();
-await tablet.activatePrivatePhonics(config);
-await tablet.reconcilePrivatePhonics(remoteFiles[packFile], config);
-assert.equal(Object.keys(tablet.activeClips).length, legacySymbols.length);
-assert.equal(tablet.activeClips['ən'], undefined);
-assert.deepEqual(new Uint8Array(await tablet.activeClips['ɑːr'].arrayBuffer()), audioBody);
-await tablet.reconcilePrivatePhonics(remoteFiles[packFile], config);
-assert.equal(audioDownloads, 1, 'Unchanged audio should not download again');
-const tombstone = {format: 'wordgarden-private-ipa-link-v1', removed: true, revision: webcrypto.randomUUID()};
-await tablet.reconcilePrivatePhonics({content: await seal(tombstone, key)}, config);
-assert.equal(tablet.activeClips, null);
-console.log('PASS: local audio migrates to encrypted Gist, retry reuses upload, second device downloads once, and removal syncs');
+console.log(`PASS: ${symbols.size} bundled IPA sounds with one clip per segment, rapid click cancellation, silence and errors`);

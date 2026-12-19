@@ -241,17 +241,7 @@ body:has(.practice-session) main{max-width:none;width:100%;padding:12px max(12px
 #catalog-paste textarea{width:100%;min-height:115px;resize:vertical;font:inherit;padding:10px;border-radius:10px;border:1px solid #9eb599;color:#263b2e}
 #catalog-paste-results{font-size:14px;line-height:1.65;max-height:185px;overflow:auto;overflow-wrap:anywhere}
 #catalog-paste-results p{margin:8px 0}
-</style></head><body><header><div class="brand"><span>♧</span>單字小花園</div><nav><button data-page="home" class="active">我的花園</button><button data-page="study">拼字練習</button><button data-page="cards">字卡收藏</button><button data-page="catalog">內建字庫</button></nav><button onclick="showGistSettings()" style="font-size:12px;padding:9px 12px">同步設定</button><button type="button" onclick="showPrivatePhonicsSettings()" style="font-size:12px;padding:9px 12px">發音設定</button><button id="sync-status" class="sync-status" onclick="manualSync()" aria-live="polite">☁ 連線中…</button></header><main id="app"></main><dialog id="private-phonics-settings" aria-labelledby="private-phonics-heading">
-  <h2 id="private-phonics-heading">發音設定</h2>
-  <p id="private-phonics-status" role="status">正在讀取發音設定…</p>
-  <label for="private-phonics-file">匯入個人 IPA 音檔包（JSON）</label>
-  <input id="private-phonics-file" type="file" accept=".json,application/json">
-  <p>開啟 Gist 同步後，個人音檔的匯入與移除會套用到使用同一份進度的裝置。音檔會先加密再同步。</p>
-  <form method="dialog" class="row">
-    <button id="private-phonics-remove" type="button" hidden>移除個人音檔</button>
-    <button class="primary">完成</button>
-  </form>
-</dialog><dialog id="catalog-paste" aria-labelledby="catalog-paste-title">
+</style></head><body><header><div class="brand"><span>♧</span>單字小花園</div><nav><button data-page="home" class="active">我的花園</button><button data-page="study">拼字練習</button><button data-page="cards">字卡收藏</button><button data-page="catalog">內建字庫</button></nav><button onclick="showGistSettings()" style="font-size:12px;padding:9px 12px">同步設定</button><button id="sync-status" class="sync-status" onclick="manualSync()" aria-live="polite">☁ 連線中…</button></header><main id="app"></main><dialog id="catalog-paste" aria-labelledby="catalog-paste-title">
   <form onsubmit="confirmCatalogPaste(event)">
     <h2 id="catalog-paste-title">貼上單字清單</h2>
     <label for="catalog-paste-input">單字可用逗號、空格或換行分開。片語請單獨放在一行。</label>

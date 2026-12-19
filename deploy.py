@@ -1,5 +1,5 @@
 from pathlib import Path
-import argparse,csv,hashlib,io,json,re,zipfile,shutil
+import argparse,base64,csv,hashlib,io,json,re,zipfile,shutil
 from expansion_art import make_illustrations
 
 
@@ -88,6 +88,20 @@ if phoneme_manifest.exists():
 
 # The connected /ən/ sample is the weak ending clipped from the bundled mountain recording.
 shutil.copy2(root / 'audio-phonemes/schwa-n.mp3', out / 'assets/phonemes/schwa-n.mp3')
+
+# Serve the supplied IPA clips directly. The extra combinations join clips from the same pack.
+ipa_pack = json.loads((root / 'audio-phonemes/ipa-recordings.json').read_text(encoding='utf-8'))
+if ipa_pack['format'] != 'wordgarden-private-ipa-v1' or ipa_pack['clips'].keys() & ipa_pack['joined'].keys():
+    raise ValueError('Invalid or overlapping IPA recordings')
+ipa_dir = out / 'assets/ipa'
+ipa_dir.mkdir(exist_ok=True)
+for symbol, encoded in (ipa_pack['clips'] | ipa_pack['joined']).items():
+    if not re.fullmatch(r'[a-zæðŋθ\u0250-\u02ff]{1,32}', symbol):
+        raise ValueError('Invalid IPA clip name: ' + symbol)
+    clip = base64.b64decode(encoded, validate=True)
+    if len(clip) < 256 or not (clip.startswith(b'ID3') or clip[0] == 255 and clip[1] & 224 == 224):
+        raise ValueError('Invalid IPA clip: ' + symbol)
+    (ipa_dir / (symbol + '.mp3')).write_bytes(clip)
 
 # Small reviewed pronunciation replacements overlay the original bundled archive.
 overrides=root/'audio-overrides/manifest.json'
